@@ -81,7 +81,7 @@ typedef std::pair<const std::string, CrcWithFlags> ArtifactCrcTablePair;
 
 // Uses a hash of the artifact name, then the source name as key
 typedef std::unordered_map<uint32_t, CrcWithFlags> HashedSourceArtifactCrcTable;
-typedef std::pair<uint32_t, CrcWithFlags> HashedSourceArtifactCrcTablePair;
+typedef std::pair<const uint32_t, CrcWithFlags> HashedSourceArtifactCrcTablePair;
 
 // Why read, merge, write? Because it's possible we ran another instance of cakelisp in the same
 // directory during our build phase. The caches are shared state, so we don't want to blow away

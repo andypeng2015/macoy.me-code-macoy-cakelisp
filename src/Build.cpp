@@ -463,7 +463,7 @@ static void buildWriteCacheFile(const char* buildOutputDir, ArtifactCrcTable& ca
 	    {{TokenType_Symbol, "header-crc", "Build.cpp", 1, 0, 0}, &headerCrcCache}};
 	for (unsigned int i = 0; i < ArraySize(artifactCrcTablesToWrite); ++i)
 	{
-		for (ArtifactCrcTablePair& crcPair : *artifactCrcTablesToWrite[i].sourceTable)
+		for (const ArtifactCrcTablePair& crcPair : *artifactCrcTablesToWrite[i].sourceTable)
 		{
 			outputTokens.push_back(openParen);
 			outputTokens.push_back(artifactCrcTablesToWrite[i].crcInvoke);
