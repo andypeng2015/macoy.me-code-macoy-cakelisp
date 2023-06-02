@@ -1,4 +1,5 @@
 (add-cakelisp-search-directory "runtime")
+(set-cakelisp-option cakelisp-src-dir "src")
 (import "CHelpers.cake")
 (c-import "<stdio.h>" "<stdarg.h>")
 
