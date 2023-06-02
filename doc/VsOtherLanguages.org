@@ -11,6 +11,7 @@ Some Lisp-family languages with active development which transpile to C, or comp
 - [[https://ferret-lang.org/][Ferret]]: Lisp compiled down to C++, with optional garbage collection runtime
 - [[https://github.com/tomhrr/dale][Dale]]: "Lisp-flavoured C". Requires function bindings, uses LLVM (large dependency)
 - [[https://github.com/saman-pasha/lcc][lcc]]: Generate C from SBCL-powered Lisp
+- [[https://jank-lang.org/][Jank]]: LLVM JIT compile Clojure code
 
 Lisp-style languages for other non-GC languages:
 - [[https://github.com/dundalek/liz][Liz]]: Transpiles to Zig
