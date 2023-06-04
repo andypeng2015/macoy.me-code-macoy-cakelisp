@@ -1023,16 +1023,48 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 
 	if (environment.cakelispSrcDir.empty() && !definitionsToBuild.empty())
 	{
-		const char* missingSrcError =
-		    "Cannot build compile-time macros, generators, or functions because "
-		    "cakelisp-src-dir is not set. Set it with e.g.:\n"
-		    "\t(set-cakelisp-option cakelisp-src-dir \"Dependencies/cakelisp/src\")\n";
-		if (definitionsToBuild[0].definition)
-			ErrorAtToken(*definitionsToBuild[0].definition->definitionInvocation, missingSrcError);
+		bool srcDirGuessed = false;
+		const char* defaultSearchLocations[] = {"Dependencies/cakelisp/src", "src"};
+		for (unsigned int i = 0; i < ArraySize(defaultSearchLocations); ++i)
+		{
+			if (fileExists(defaultSearchLocations[i]))
+			{
+				environment.cakelispSrcDir = defaultSearchLocations[i];
+				srcDirGuessed = true;
+				break;
+			}
+		}
+
+		if (srcDirGuessed)
+		{
+			if (definitionsToBuild[0].definition)
+				NoteAtTokenf(
+				    *definitionsToBuild[0].definition->definitionInvocation,
+				    "cakelisp-src-dir is not set. It has been guessed to be '%s'. You "
+				    "should explicitly set it in an evaluated source file with e.g.:\n"
+				    "\t(set-cakelisp-option cakelisp-src-dir \"%s\")",
+				    environment.cakelispSrcDir.c_str(), environment.cakelispSrcDir.c_str());
+			else
+				Logf(
+				    "warning: cakelisp-src-dir is not set. It has been guessed to be '%s'. You "
+				    "should explicitly set it in an evaluated source file with e.g.:\n"
+				    "\t(set-cakelisp-option cakelisp-src-dir \"%s\")",
+				    environment.cakelispSrcDir.c_str(), environment.cakelispSrcDir.c_str());
+		}
 		else
-			Logf("error: %s", missingSrcError);
-		++numErrorsOut;
-		return 0;
+		{
+			const char* missingSrcError =
+			    "Cannot build compile-time macros, generators, or functions because "
+			    "cakelisp-src-dir is not set. Set it with e.g.:\n"
+			    "\t(set-cakelisp-option cakelisp-src-dir \"Dependencies/cakelisp/src\")\n";
+			if (definitionsToBuild[0].definition)
+				ErrorAtToken(*definitionsToBuild[0].definition->definitionInvocation,
+				             missingSrcError);
+			else
+				Logf("error: %s", missingSrcError);
+			++numErrorsOut;
+			return 0;
+		}
 	}
 
 	if (environment.comptimeUsePrecompiledHeaders && !environment.comptimeHeadersPrepared)
@@ -1369,13 +1401,45 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 		{
 			if (environment.cakelispLibDir.empty())
 			{
-				ErrorAtTokenf(*buildObject.definition->definitionInvocation,
-				              "cannot link definition '%s' because cakelisp-lib-dir is not set. "
-				              "Set it with e.g.:\n"
-				              "\t(set-cakelisp-option cakelisp-lib-dir \"Dependencies/cakelisp/bin\")",
-				              buildObject.definition->name.c_str());
-				++numErrorsOut;
-				return 0;
+				bool libDirGuessed = false;
+				const char* defaultSearchLocations[] = {"Dependencies/cakelisp/bin", "bin"};
+				for (unsigned int i = 0; i < ArraySize(defaultSearchLocations); ++i)
+				{
+					if (fileExists(defaultSearchLocations[i]))
+					{
+						environment.cakelispLibDir = defaultSearchLocations[i];
+						libDirGuessed = true;
+						break;
+					}
+				}
+
+				if (libDirGuessed)
+				{
+					if (buildObject.definition->definitionInvocation)
+						NoteAtTokenf(
+						    *buildObject.definition->definitionInvocation,
+						    "cakelisp-lib-dir is not set. It has been guessed to be '%s'. You "
+						    "should explicitly set it in an evaluated source file with e.g.:\n"
+						    "\t(set-cakelisp-option cakelisp-lib-dir \"%s\")",
+						    environment.cakelispLibDir.c_str(), environment.cakelispLibDir.c_str());
+					else
+						Logf(
+						    "warning: cakelisp-lib-dir is not set. It has been guessed to be '%s'. "
+						    "You should explicitly set it in an evaluated source file with e.g.:\n"
+						    "\t(set-cakelisp-option cakelisp-lib-dir \"%s\")",
+						    environment.cakelispLibDir.c_str(), environment.cakelispLibDir.c_str());
+				}
+				else
+				{
+					ErrorAtTokenf(
+					    *buildObject.definition->definitionInvocation,
+					    "cannot link definition '%s' because cakelisp-lib-dir is not set. "
+					    "Set it with e.g.:\n"
+					    "\t(set-cakelisp-option cakelisp-lib-dir \"Dependencies/cakelisp/bin\")",
+					    buildObject.definition->name.c_str());
+					++numErrorsOut;
+					return 0;
+				}
 			}
 			importLibraryPaths.push_back(environment.cakelispLibDir);
 			importLibraries.push_back("cakelisp.lib");
