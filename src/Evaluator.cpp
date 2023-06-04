@@ -1042,13 +1042,17 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 				    *definitionsToBuild[0].definition->definitionInvocation,
 				    "cakelisp-src-dir is not set. It has been guessed to be '%s'. You "
 				    "should explicitly set it in an evaluated source file with e.g.:\n"
-				    "\t(set-cakelisp-option cakelisp-src-dir \"%s\")",
+				    "\t(set-cakelisp-option cakelisp-src-dir \"%s\")\nYour build may fail if this "
+				    "directory does not contain Cakelisp's source files, in which case you need to "
+				    "locate the directory where Cakelisp's source files reside.",
 				    environment.cakelispSrcDir.c_str(), environment.cakelispSrcDir.c_str());
 			else
 				Logf(
 				    "warning: cakelisp-src-dir is not set. It has been guessed to be '%s'. You "
 				    "should explicitly set it in an evaluated source file with e.g.:\n"
-				    "\t(set-cakelisp-option cakelisp-src-dir \"%s\")",
+				    "\t(set-cakelisp-option cakelisp-src-dir \"%s\")\nYour build may fail if this "
+				    "directory does not contain Cakelisp's source files, in which case you need to "
+				    "locate the directory where Cakelisp's source files reside.",
 				    environment.cakelispSrcDir.c_str(), environment.cakelispSrcDir.c_str());
 		}
 		else
@@ -1420,13 +1424,17 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 						    *buildObject.definition->definitionInvocation,
 						    "cakelisp-lib-dir is not set. It has been guessed to be '%s'. You "
 						    "should explicitly set it in an evaluated source file with e.g.:\n"
-						    "\t(set-cakelisp-option cakelisp-lib-dir \"%s\")",
+						    "\t(set-cakelisp-option cakelisp-lib-dir \"%s\")\nYour build may fail "
+						    "if this directory does not contain Cakelisp's library files, in which "
+						    "case you need to locate the directory where you built Cakelisp.",
 						    environment.cakelispLibDir.c_str(), environment.cakelispLibDir.c_str());
 					else
 						Logf(
 						    "warning: cakelisp-lib-dir is not set. It has been guessed to be '%s'. "
 						    "You should explicitly set it in an evaluated source file with e.g.:\n"
-						    "\t(set-cakelisp-option cakelisp-lib-dir \"%s\")",
+						    "\t(set-cakelisp-option cakelisp-lib-dir \"%s\")\nYour build may fail "
+						    "if this directory does not contain Cakelisp's library files, in which "
+						    "case you need to locate the directory where you built Cakelisp.",
 						    environment.cakelispLibDir.c_str(), environment.cakelispLibDir.c_str());
 				}
 				else
