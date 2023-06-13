@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 #include "Exporting.hpp"
 #include "FileTypes.hpp"
 

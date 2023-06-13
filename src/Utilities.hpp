@@ -1,9 +1,10 @@
 #pragma once
 
 #include <algorithm>  // std::find
-#include <cstdio>     //  sprintf
+#include <stdio.h>     //  sprintf
 #include <string>
 #include <string.h>
+#include <stdint.h>
 
 #include "Exporting.hpp"
 

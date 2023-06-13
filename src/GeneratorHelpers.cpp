@@ -1,6 +1,7 @@
 #include "GeneratorHelpers.hpp"
 
-#include <cctype>  // isdigit
+#include <ctype.h>  // isdigit
+#include <stdint.h>
 
 #include "Evaluator.hpp"
 #include "Logging.hpp"

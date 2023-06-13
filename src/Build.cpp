@@ -1,8 +1,8 @@
 #include "Build.hpp"
 
 #include <string.h>
+#include <stdint.h>
 
-#include <cstring>
 #include <vector>
 
 #include "FileUtilities.hpp"

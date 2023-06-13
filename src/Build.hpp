@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <string>
 #include <vector>
+#include <stdint.h>
 
 #include "Exporting.hpp"
 #include "FileTypes.hpp"

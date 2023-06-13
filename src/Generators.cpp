@@ -1,6 +1,7 @@
 #include "Generators.hpp"
 
 #include <string.h>
+#include <stdint.h>
 
 #include <algorithm>
 

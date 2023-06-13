@@ -4,6 +4,7 @@
 #include <vector>
 // TODO: Replace with fast hash table
 #include <unordered_map>
+#include <stdint.h>
 
 #include "Build.hpp"
 #include "EvaluatorEnums.hpp"
