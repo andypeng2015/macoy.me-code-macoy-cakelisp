@@ -451,7 +451,7 @@
 ;; Note: Will reevaluate the range expression each iteration
 (defmacro each-in-range (range any iterator-name symbol &rest body any)
   (tokenize-push output
-    (c-for (var (token-splice iterator-name) int 0)
+    (c-for (var (token-splice iterator-name) (unsigned int) 0)
         (< (token-splice iterator-name) (token-splice range))
         (incr (token-splice iterator-name))
       (token-splice-rest body tokens)))
@@ -797,3 +797,11 @@
   (registerEvaluateMacro environment (call-on c_str (path macro-name > contents))
                          call-function-with-file-line macro-name)
   (return true))
+
+(defgenerator unused-parameter (parameter (arg-index symbol))
+  (var statement (const (array CStatementOperation))
+    (array
+     (array Keyword "(void)" -1)
+     (array Expression null parameter)
+     (array SmartEndStatement null -1)))
+  (return (c-statement-out statement)))
