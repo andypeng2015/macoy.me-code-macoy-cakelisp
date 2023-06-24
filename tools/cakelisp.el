@@ -5,6 +5,7 @@
     lisp-mode "Cakelisp"
     "Major mode for Cakelisp"
     (setq lisp-indent-function 'common-lisp-indent-function) ;; Fixes argument lists
+    (setq fill-column 100) ;; Convenience for wrapping comments with e.g. fill-region
 
     (put 'defun-local 'lisp-indent-function 'defun)
     (put 'defun-comptime 'lisp-indent-function 'defun)
