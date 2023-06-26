@@ -13,6 +13,20 @@
                            (sizeof (at 0 (token-splice array-token)))))
   (return true))
 
+;; Beware: double-evaluates
+;; Trying to avoid name collisions here as "min" is very frequently taken. M stands for macro.
+(defmacro mmin (a any b any)
+  (tokenize-push output
+    (? (< (token-splice a) (token-splice b)) (token-splice a) (token-splice b)))
+  (return true))
+
+;; Beware: double-evaluates
+;; Trying to avoid name collisions here as "max" is very frequently taken. M stands for macro.
+(defmacro mmax (a any b any)
+  (tokenize-push output
+    (? (> (token-splice a) (token-splice b)) (token-splice a) (token-splice b)))
+  (return true))
+
 ;; Necessary to create e.g. in C PREFIX "_my_thing"
 (defgenerator static-string-combine (string-A (arg-index any) string-B (arg-index any))
   (var statement (const (array CStatementOperation))
