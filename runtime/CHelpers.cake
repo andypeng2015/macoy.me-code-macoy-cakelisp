@@ -214,9 +214,18 @@
     (array
      (array Keyword "extern" -1)
      (array Statement null statement-token)))
-  (return (c-statement-out statement))
+  (return (c-statement-out statement)))
 
-  (return true))
+;; (defgenerator declare-external (statement-token (arg-index array))
+;;   (var statement (const (array CStatementOperation))
+;;     (array
+;;      (array Keyword "#ifdef __cplusplus\n" -1)
+;;      (array Keyword "extern \"C\"\n" -1)
+;;      (array Keyword "#else\n" -1)
+;;      (array Keyword "extern\n" -1)
+;;      (array Keyword "#endif\n" -1)
+;;      (array Statement null statement-token)))
+;;   (return (c-statement-out statement)))
 
 (defgenerator extern-c (&rest body (arg-index any))
   (var extern-c-wrapper (const (array CStatementOperation))

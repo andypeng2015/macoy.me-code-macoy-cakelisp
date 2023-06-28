@@ -1300,8 +1300,11 @@ bool VariableDeclarationGenerator(EvaluatorEnvironment& environment,
 	}
 
 	if (isGlobal)
-		addStringOutput(variableOutput->header, "extern", StringOutMod_SpaceAfter,
-		                &tokens[startTokenIndex]);
+		addStringOutput(variableOutput->header,
+		                environment.useCLinkage ?
+		                    "#ifdef __cplusplus\nextern \"C\"\n#else\nextern\n#endif\n" :
+		                    "extern",
+		                StringOutMod_SpaceAfter, &tokens[startTokenIndex]);
 	// else because no variable may be declared extern while also being static
 	// Automatically make module-declared variables static, reserving "static-var" for functions
 	else if (isStatic || context.scope == EvaluatorScope_Module)
