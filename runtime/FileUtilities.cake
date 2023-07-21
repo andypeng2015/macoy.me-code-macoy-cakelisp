@@ -80,13 +80,13 @@
 	  (set (at (- num-printed 1) converted-path) 0))
     (path-convert-to-backward-slashes converted-path)
 
-	(var drive (array MAX_PATH_LENGTH char))
+	(var drive (array 4 char))
 	(var dir (array MAX_PATH_LENGTH char))
-	;; char fname[_MAX_FNAME];
-	;; char ext[_MAX_EXT];
+	(var filename (array 256 char) (array 0))
+	(var extension (array 256 char) (array 0))
 	(_splitpath_s converted-path drive (sizeof drive) dir (sizeof dir)
-	              null 0 ;; fname
-	              null 0) ;; extension
+	              filename (sizeof filename)
+	              extension (sizeof extension))
 	(_makepath_s bufferOut bufferSize drive dir
                  null ;; fname
 	             null) ;; extension
