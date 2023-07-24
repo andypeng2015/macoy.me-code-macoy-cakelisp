@@ -3099,9 +3099,11 @@ bool CStatementGenerator(EvaluatorEnvironment& environment, const EvaluatorConte
 	    {"deref", dereference, ArraySize(dereference), RequiredFeature_None},
 	    {"addr", addressOf, ArraySize(addressOf), RequiredFeature_None},
 	    {"field", field, ArraySize(field), RequiredFeature_None},
+		// You can set up C structures which provide the . and -> interfaces to call functions, so
+		// this isn't a C++-only feature.
 	    {"call-on", memberFunctionInvocation, ArraySize(memberFunctionInvocation), RequiredFeature_None},
 	    {"call-on-ptr", dereferenceMemberFunctionInvocation,
-	     ArraySize(dereferenceMemberFunctionInvocation), RequiredFeature_CppInDefinition},
+	     ArraySize(dereferenceMemberFunctionInvocation), RequiredFeature_None},
 	    {"call", callFunctionInvocation, ArraySize(callFunctionInvocation), RequiredFeature_None},
 		// TODO: Determine whether Cpp is required in header or not
 	    {"in", scopeResolution, ArraySize(scopeResolution), RequiredFeature_Cpp},
