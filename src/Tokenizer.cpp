@@ -43,6 +43,7 @@ const char* tokenizeLine(const char* inputLine, const char* source, unsigned int
 	}
 
 	char previousChar = 0;
+	char twoPreviousChar = 0;
 
 	char contentsBuffer[1024] = {0};
 	char* contentsBufferWrite = contentsBuffer;
@@ -174,7 +175,7 @@ const char* tokenizeLine(const char* inputLine, const char* source, unsigned int
 			}
 			case TokenizeState_StringContinue:
 			case TokenizeState_InString:
-				if (*currentChar == '"' && previousChar != '\\')
+				if (*currentChar == '"' && (previousChar != '\\' || twoPreviousChar == '\\'))
 				{
 					if (!tokensOut.empty())
 					{
@@ -334,6 +335,7 @@ const char* tokenizeLine(const char* inputLine, const char* source, unsigned int
 		if (isCommented)
 			break;
 
+		twoPreviousChar = previousChar;
 		previousChar = *currentChar;
 	}
 
