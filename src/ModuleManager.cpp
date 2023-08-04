@@ -1470,30 +1470,44 @@ bool moduleManagerLink(ModuleManager& manager, std::vector<BuildObject*>& buildO
 	bool succeededBuild = false;
 	if (numObjectsToLink)
 	{
-		std::vector<std::string> objectsToLinkStrings;
-		objectsToLinkStrings.reserve(numObjectsToLink);
-		for (BuildObject* object : buildObjects)
-		{
-			// Quote the strings in case there are any objects with spaces in the filename
-			char linkObjectFilename[1024] = {0};
-			SafeSnprintf(linkObjectFilename, sizeof(linkObjectFilename), "\"%s\"",
-			             object->filename.c_str());
-			objectsToLinkStrings.push_back(linkObjectFilename);
-		}
-		for (const std::string& staticLinkObject : *buildOptions.staticLinkObjects)
-		{
-			// Quote the strings in case there are any objects with spaces in the filename
-			char linkObjectFilename[1024] = {0};
-			SafeSnprintf(linkObjectFilename, sizeof(linkObjectFilename), "\"%s\"",
-			             staticLinkObject.c_str());
-			objectsToLinkStrings.push_back(linkObjectFilename);
-		}
-
 		std::vector<const char*> objectsToLink;
-		objectsToLink.reserve(objectsToLinkStrings.size());
-		for (const std::string& objectToLink : objectsToLinkStrings)
+		std::vector<std::string> objectsToLinkStrings; // only used on msvc
+		if (manager.environment.isMsvcCompiler)
 		{
-			objectsToLink.push_back(objectToLink.c_str());
+			objectsToLinkStrings.reserve(numObjectsToLink);
+			for (BuildObject* object : buildObjects)
+			{
+				// Quote the strings in case there are any objects with spaces in the filename
+				char linkObjectFilename[1024] = {0};
+				SafeSnprintf(linkObjectFilename, sizeof(linkObjectFilename), "\"%s\"",
+				             object->filename.c_str());
+				objectsToLinkStrings.push_back(linkObjectFilename);
+			}
+			for (const std::string& staticLinkObject : *buildOptions.staticLinkObjects)
+			{
+				// Quote the strings in case there are any objects with spaces in the filename
+				char linkObjectFilename[1024] = {0};
+				SafeSnprintf(linkObjectFilename, sizeof(linkObjectFilename), "\"%s\"",
+				             staticLinkObject.c_str());
+				objectsToLinkStrings.push_back(linkObjectFilename);
+			}
+
+			objectsToLink.reserve(objectsToLinkStrings.size());
+			for (const std::string& objectToLink : objectsToLinkStrings)
+			{
+				objectsToLink.push_back(objectToLink.c_str());
+			}
+		}
+		else
+		{
+			for (BuildObject* object : buildObjects)
+			{
+				objectsToLink.push_back(object->filename.c_str());
+			}
+			for (const std::string& staticLinkObject : *buildOptions.staticLinkObjects)
+			{
+				objectsToLink.push_back(staticLinkObject.c_str());
+			}
 		}
 
 		// Copy it so hooks can modify it
