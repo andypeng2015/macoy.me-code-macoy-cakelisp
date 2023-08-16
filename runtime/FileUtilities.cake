@@ -209,6 +209,27 @@
           (token-splice on-failure-block)))))
   (return true))
 
+(comptime-cond
+ ('Unix
+  (c-import "<dirent.h>" "<errno.h>" "<sys/stat.h>" "<assert.h>")))
+
+(defun make-directory (path (addr (const char)) &return bool)
+  (comptime-cond
+   ('Unix
+	(when (= -1 (mkdir path 0755))
+	  ;; We don't care about EEXIST, we just want the dir
+	  (when (!= errno EEXIST)
+		(perror "make-directory: ")
+        (return false))))
+   ('Windows
+	(unless (CreateDirectory path null)
+	  (when (!= (GetLastError) ERROR_ALREADY_EXISTS)
+		(fprintf stderr "make-directory failed to make %s" path)
+		(return false))))
+   (true
+    (comptime-error "Need to be able to make directories on this platform")))
+  (return true))
+
 (ignore ;; For reference
  (defun-local test--load-save ()
    (scope
