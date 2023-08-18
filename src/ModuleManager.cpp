@@ -982,16 +982,6 @@ static bool moduleManagerGetObjectsToBuild(ModuleManager& manager,
 	{
 		Module* module = manager.modules[moduleIndex];
 
-		for (const CompileTimeHook& hook : module->preBuildHooks)
-		{
-			if (!((ModulePreBuildHook)hook.function)(manager, module))
-			{
-				Log("error: hook returned failure. Aborting build\n");
-				buildObjectsFree(buildObjects);
-				return false;
-			}
-		}
-
 		ProcessCommand* buildCommandOverride = nullptr;
 		{
 			int buildCommandState = 0;
@@ -1555,7 +1545,7 @@ bool moduleManagerLink(ModuleManager& manager, std::vector<BuildObject*>& buildO
 			if (!((PreLinkHook)preLinkHook.function)(manager, linkCommand, linkTimeInputs,
 			                                         ArraySize(linkTimeInputs)))
 			{
-				Log("error: hook returned failure. Aborting build\n");
+				ErrorAtToken(*preLinkHook.blameToken, "hook returned failure. Aborting build\n");
 				buildObjectsFree(buildObjects);
 				return false;
 			}
@@ -1668,6 +1658,21 @@ bool moduleManagerBuildAndLink(ModuleManager& manager, std::vector<std::string>&
 	if (!buildReadCacheFile(manager.buildOutputDir.c_str(), manager.cachedCommandCrcs,
 	                        manager.environment.sourceArtifactFileCrcs, manager.environment.loadedHeaderCrcCache))
 		return false;
+
+	if (logging.compileTimeHooks)
+		Log("Executing pre-build hooks\n");
+	for (const CompileTimeHook& hook : manager.environment.preBuildHooks)
+	{
+		if (logging.compileTimeHooks)
+			NoteAtTokenf(*hook.blameToken,
+			             "Executing hook %p user priority %d, environment priority %d",
+			             hook.function, hook.userPriority, hook.environmentPriority);
+		if (!((ModulePreBuildHook)hook.function)(manager, hook.module))
+		{
+			ErrorAtTokenf(*hook.blameToken, "hook returned failure. Aborting build");
+			return false;
+		}
+	}
 
 	// Pointer because the objects can't move, status codes are pointed to
 	std::vector<BuildObject*> buildObjects;

@@ -255,6 +255,8 @@ typedef bool (*PreLinkHook)(ModuleManager& manager, ProcessCommand& linkCommand,
 extern const char* g_environmentPostReferencesResolvedHookSignature;
 typedef bool (*PostReferencesResolvedHook)(EvaluatorEnvironment& environment);
 
+typedef struct Module Module;
+
 struct CompileTimeHook
 {
 	void* function;
@@ -265,6 +267,8 @@ struct CompileTimeHook
 	// encountered during reference resolution. Not predictable; any necessary priority should be
 	// explicit via userPriority
 	int environmentPriority;
+	Module* module;
+	const Token* blameToken;
 };
 
 // Update g_environmentCompileTimeVariableDestroySignature if you change this signature
@@ -448,6 +452,9 @@ struct EvaluatorEnvironment
 	// Gives the user the chance to change the link command
 	std::vector<CompileTimeHook> preLinkHooks;
 
+	// Gives the user the chance to run code before C code gets compiled
+	std::vector<CompileTimeHook> preBuildHooks;
+
 	// Will NOT clean up macroExpansions! Use environmentDestroyInvalidateTokens()
 	CAKELISP_API ~EvaluatorEnvironment();
 };
@@ -556,7 +563,8 @@ bool searchForFileInPathsWithError(const char* shortPath, const char* encountere
 // default (0). Negative priority numbers mean hook is executed later than default.
 bool AddCompileTimeHook(EvaluatorEnvironment& environment, std::vector<CompileTimeHook>* hookList,
                         const char* expectedSignature, const char* compileTimeFunctionName,
-                        void* hookFunction, int userPriority, const Token* blameToken);
+                        void* hookFunction, int userPriority, const Token* blameToken,
+                        Module* module);
 
 bool StringOutputHasAnyMeaningfulOutput(const std::vector<StringOutput>* stringOutput,
                                         bool isHeader);

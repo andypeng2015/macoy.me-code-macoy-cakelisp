@@ -388,10 +388,10 @@ bool AddCompileTimeHookGenerator(EvaluatorEnvironment& environment, const Evalua
 				return false;
 			}
 
-			return AddCompileTimeHook(environment, &context.module->preBuildHooks,
+			return AddCompileTimeHook(environment, &environment.preBuildHooks,
 			                          g_modulePreBuildHookSignature,
 			                          tokens[functionNameIndex].contents.c_str(), hookFunction,
-			                          userPriority, &tokens[functionNameIndex]);
+			                          userPriority, &tokens[functionNameIndex], context.module);
 		}
 
 		if (!isModuleHook && hookName.contents.compare("pre-link") == 0)
@@ -399,7 +399,7 @@ bool AddCompileTimeHookGenerator(EvaluatorEnvironment& environment, const Evalua
 			return AddCompileTimeHook(environment, &environment.preLinkHooks,
 			                          g_environmentPreLinkHookSignature,
 			                          tokens[functionNameIndex].contents.c_str(), hookFunction,
-			                          userPriority, &tokens[functionNameIndex]);
+			                          userPriority, &tokens[functionNameIndex], context.module);
 		}
 
 		if (!isModuleHook && hookName.contents.compare("post-references-resolved") == 0)
@@ -407,7 +407,7 @@ bool AddCompileTimeHookGenerator(EvaluatorEnvironment& environment, const Evalua
 			return AddCompileTimeHook(environment, &environment.postReferencesResolvedHooks,
 			                          g_environmentPostReferencesResolvedHookSignature,
 			                          tokens[functionNameIndex].contents.c_str(), hookFunction,
-			                          userPriority, &tokens[functionNameIndex]);
+			                          userPriority, &tokens[functionNameIndex], context.module);
 		}
 	}
 	else

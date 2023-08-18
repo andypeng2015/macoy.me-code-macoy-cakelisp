@@ -1955,7 +1955,7 @@ bool EvaluateResolveReferences(EvaluatorEnvironment& environment)
 		{
 			if (!((PostReferencesResolvedHook)hook.function)(environment))
 			{
-				Log("error: hook returned failure\n");
+				ErrorAtToken(*hook.blameToken, "hook returned failure\n");
 				numBuildResolveErrors += 1;
 				break;
 			}
@@ -2491,7 +2491,8 @@ bool registerEvaluateMacro(EvaluatorEnvironment& environment, const char* macroN
 
 bool AddCompileTimeHook(EvaluatorEnvironment& environment, std::vector<CompileTimeHook>* hookList,
                         const char* expectedSignature, const char* compileTimeFunctionName,
-                        void* hookFunction, int userPriority, const Token* blameToken)
+                        void* hookFunction, int userPriority, const Token* blameToken,
+                        Module* module)
 {
 	for (const CompileTimeHook& hook : *hookList)
 	{
@@ -2510,10 +2511,13 @@ bool AddCompileTimeHook(EvaluatorEnvironment& environment, std::vector<CompileTi
 	                                         expectedSignatureTokens))
 		return false;
 
-	CompileTimeHook newHook = {hookFunction, userPriority, environment.nextHookPriority};
+	CompileTimeHook newHook = {hookFunction, userPriority, environment.nextHookPriority, module,
+	                           blameToken};
 	if (logging.compileTimeHooks)
-		Logf("added hook %s with user priority %d, environment priority %d\n",
-		     compileTimeFunctionName, newHook.userPriority, newHook.environmentPriority);
+		NoteAtTokenf(*newHook.blameToken,
+		             "added hook %s (%p) with user priority %d, environment priority %d",
+		             compileTimeFunctionName, hookFunction, newHook.userPriority,
+		             newHook.environmentPriority);
 	hookList->push_back(newHook);
 	++environment.nextHookPriority;
 

@@ -88,8 +88,6 @@ struct Module
 	ProcessCommand buildTimeBuildCommand;
 	// This doesn't really make sense
 	// ProcessCommand buildTimeLinkCommand;
-
-	std::vector<CompileTimeHook> preBuildHooks;
 };
 
 struct ModuleManager
