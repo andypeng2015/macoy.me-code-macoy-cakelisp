@@ -1669,7 +1669,7 @@ bool moduleManagerBuildAndLink(ModuleManager& manager, std::vector<std::string>&
 			             hook.function, hook.userPriority, hook.environmentPriority);
 		if (!((ModulePreBuildHook)hook.function)(manager, hook.module))
 		{
-			ErrorAtTokenf(*hook.blameToken, "hook returned failure. Aborting build");
+			ErrorAtToken(*hook.blameToken, "hook returned failure. Aborting build");
 			return false;
 		}
 	}
