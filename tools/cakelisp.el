@@ -34,6 +34,8 @@
     (put 'each-in-array 'lisp-indent-function 2)
     (put 'each-item-addr-in-array 'lisp-indent-function 4)
     (put 'each-item-addr-in-addr-array 'lisp-indent-function 5)
+    (put 'each-item-addr-in-array-size 'lisp-indent-function 5)
+    (put 'each-item-in-array-size 'lisp-indent-function 5)
     (put 'each-item-in-array 'lisp-indent-function 4)
     (put 'each-char-in-string 'lisp-indent-function 2)
     (put 'each-char-in-string-const 'lisp-indent-function 2)
