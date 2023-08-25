@@ -230,6 +230,73 @@
     (comptime-error "Need to be able to make directories on this platform")))
   (return true))
 
+(defstruct entry-details
+  path (addr char)
+  size size_t
+  is-directory bool ;; TODO: Use flags to save space
+  can-read bool)
+
+(comptime-cond
+ ('Unix
+  ;; Generally, os-agnostic-entry-variable should be used because it papers over OS differences
+  (defmacro each-entry-in-directory (start-directory-name any os-directory-variable symbol
+                                     os-entry-variable symbol os-agnostic-entry-variable symbol
+                                     entry-full-path-variable symbol
+                                     on-error array
+                                     body array)
+    (tokenize-push output
+      (var (token-splice os-directory-variable) (addr DIR)
+        (opendir (token-splice start-directory-name)))
+      (defer (closedir (token-splice os-directory-variable)))
+      (var (token-splice os-agnostic-entry-variable) entry-details (array 0))
+      (if (token-splice os-directory-variable)
+          (scope
+           (var (token-splice entry-full-path-variable) (array 2048 char) (array 0))
+           (c-for (var (token-splice os-entry-variable) (addr (struct dirent))
+                    (readdir (token-splice os-directory-variable)))
+               (token-splice os-entry-variable)
+               (set (token-splice os-entry-variable) (readdir (token-splice os-directory-variable)))
+             ;; Filter current dir and parent dir
+             (when (or (= 0 (strcmp (path (token-splice os-entry-variable) > d_name) ".."))
+                       (= 0 (strcmp (path (token-splice os-entry-variable) > d_name) ".")))
+               (continue))
+             (snprintf (token-splice entry-full-path-variable)
+                       (sizeof (token-splice entry-full-path-variable))
+                       "%s/%s" (token-splice start-directory-name)
+                       (path (token-splice os-entry-variable) > d_name))
+             (var entry-stat-details (struct stat))
+             ;; Use lstat to treat symlinks as files
+	         (when (and (= -1 (lstat (token-splice entry-full-path-variable) (addr entry-stat-details)))
+                        (!= errno ENOENT))
+		       (token-splice on-error)
+               (continue))
+             (set-fields (token-splice os-agnostic-entry-variable)
+               path (token-splice entry-full-path-variable)
+               is-directory (S_ISDIR (field entry-stat-details st_mode))
+               size (field entry-stat-details st_size)
+               can-read (bit-and (field entry-stat-details st_mode) S_IROTH))
+             (token-splice body)))
+          (token-splice on-error)))
+    (return true))
+
+  (def-function-signature-global each-entry-in-directory-callback
+      (entry (addr entry-details) entry-was-detailed-successfully bool
+       userdata (addr void)))
+  (defun each-entry-in-directory-call (start-directory-name (addr (const char))
+                                       callback each-entry-in-directory-callback
+                                       userdata (addr void))
+    (each-entry-in-directory
+     start-directory-name os-directory os-entry entry entry-full-path
+     ;; On error
+     (callback (addr entry) false userdata)
+     ;; On success
+     (scope
+      (callback (addr entry) true userdata)
+      (when (field entry is-directory)
+        ;; TODO: Make an iterative version?
+        (each-entry-in-directory-call entry-full-path callback userdata)))))
+))
+
 (ignore ;; For reference
  (defun-local test--load-save ()
    (scope

@@ -14,6 +14,8 @@
     (put 'def-function-signature 'lisp-indent-function 'defun)
     (put 'def-function-signature-global 'lisp-indent-function 'defun)
 
+    (put 'declare-extern-function 'lisp-indent-function 'defun)
+
     (put 'defstruct-local 'lisp-indent-function 1)
     (put 'defstruct 'lisp-indent-function 1)
 
