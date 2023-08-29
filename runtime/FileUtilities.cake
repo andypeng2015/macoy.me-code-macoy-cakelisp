@@ -101,6 +101,17 @@
    (true
     (comptime-error "Need to be able to strip path on this platform"))))
 
+(defun get-filename-from-path
+    (path-to-file (addr (const char))
+     &return (addr (const char)))
+  (var start-filename (addr (const char)) path-to-file)
+  ;; We traverse forwards because going in reverse would require taking the string's length anyways
+  (each-char-in-string-const path-to-file current-char
+    (when (or (= (deref current-char) '/')
+              (= (deref current-char) '\\'))
+      (set start-filename (+ current-char 1))))
+  (return start-filename))
+
 (defmacro safe-string-print (buffer any size any
                              format string &rest args any)
   (tokenize-push output
