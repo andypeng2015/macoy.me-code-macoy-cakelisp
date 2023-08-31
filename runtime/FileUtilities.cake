@@ -288,25 +288,80 @@
                can-read (bit-and (field entry-stat-details st_mode) S_IROTH))
              (token-splice body)))
           (token-splice on-error)))
-    (return true))
+    (return true)))
+ ('Windows
+  (defmacro each-entry-in-directory (start-directory-name any os-directory-variable symbol
+                                     os-entry-variable symbol os-agnostic-entry-variable symbol
+                                     entry-full-path-variable symbol
+                                     on-error array
+                                     body array)
+    (tokenize-push output
+      (scope
+       (var search-directory-path (array 1024 char) (array 0))
+       ;; Required by FindFirstFile; see https://docs.microsoft.com/en-us/windows/win32/fileio/listing-the-files-in-a-directory
+       (snprintf search-directory-path (sizeof search-directory-path) "%s/*" (token-splice start-directory-name))
+       (var directory-name-length size_t (strlen (token-splice start-directory-name)))
+       (var has-slash bool (= (at (- directory-name-length 1) (token-splice start-directory-name)) '/'))
+       (var (token-splice os-directory-variable) WIN32_FIND_DATA)
+       (var find-handle HANDLE
+         (FindFirstFile search-directory-path (addr (token-splice os-directory-variable))))
+       (defer (FindClose find-handle))
+       (var (token-splice os-agnostic-entry-variable) entry-details (array 0))
+       (if (!= find-handle INVALID_HANDLE_VALUE)
+           (scope
+            (var (token-splice entry-full-path-variable) (array 2048 char) (array 0))
+            (while true
+              ;; Filter current dir and parent dir
+              ;; Ignore links? Doesn't appear to be necessary, at least not on my system
+              (unless (or ;; (bit-and (field find-data dwFileAttributes) FILE_ATTRIBUTE_REPARSE_POINT)
+                       (= 0 (strcmp (field (token-splice os-directory-variable) cFileName) ".."))
+                       (= 0 (strcmp (field (token-splice os-directory-variable) cFileName) ".")))
+                (var is-directory bool (bit-and (field (token-splice os-directory-variable)
+                                                       dwFileAttributes)
+                                                FILE_ATTRIBUTE_DIRECTORY))
+                (snprintf (token-splice entry-full-path-variable)
+                          (sizeof (token-splice entry-full-path-variable))
+                          "%s%s%s"
+                          (token-splice start-directory-name)
+				          (? has-slash "" "/")
+				          (field (token-splice os-directory-variable) cFileName))
+		        (path-convert-to-forward-slashes
+                 (token-splice entry-full-path-variable))
+                (var file-size LARGE_INTEGER)
+                (set (field file-size LowPart)
+                     (field (token-splice os-directory-variable) nFileSizeLow))
+                (set (field file-size HighPart)
+                     (field (token-splice os-directory-variable) nFileSizeHigh))
+                (set-fields (token-splice os-agnostic-entry-variable)
+                  path (token-splice entry-full-path-variable)
+                  is-directory is-directory
+                  size (type-cast (field file-size QuadPart) size_t)
+                  ;; Probably not correct.
+                  can-read true)
+                (token-splice body))
 
-  (def-function-signature-global each-entry-in-directory-callback
-      (entry (addr entry-details) entry-was-detailed-successfully bool
-       userdata (addr void)))
-  (defun each-entry-in-directory-call (start-directory-name (addr (const char))
-                                       callback each-entry-in-directory-callback
-                                       userdata (addr void))
-    (each-entry-in-directory
-     start-directory-name os-directory os-entry entry entry-full-path
-     ;; On error
-     (callback (addr entry) false userdata)
-     ;; On success
-     (scope
-      (callback (addr entry) true userdata)
-      (when (field entry is-directory)
-        ;; TODO: Make an iterative version?
-        (each-entry-in-directory-call entry-full-path callback userdata)))))
-))
+              (unless (FindNextFile find-handle (addr (token-splice os-directory-variable)))
+                (break))))
+           ;; Note that empty directories will return ERROR_ACCESS_DENIED
+           (token-splice on-error))))
+    (return true))))
+
+(def-function-signature-global each-entry-in-directory-callback
+    (entry (addr entry-details) entry-was-detailed-successfully bool
+     userdata (addr void)))
+(defun each-entry-in-directory-call (start-directory-name (addr (const char))
+                                     callback each-entry-in-directory-callback
+                                     userdata (addr void))
+  (each-entry-in-directory
+   start-directory-name os-directory os-entry entry entry-full-path
+   ;; On error
+   (callback (addr entry) false userdata)
+   ;; On success
+   (scope
+    (callback (addr entry) true userdata)
+    (when (field entry is-directory)
+      ;; TODO: Make an iterative version?
+      (each-entry-in-directory-call entry-full-path callback userdata)))))
 
 (ignore ;; For reference
  (defun-local test--load-save ()
