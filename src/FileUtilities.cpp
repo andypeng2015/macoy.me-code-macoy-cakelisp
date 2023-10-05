@@ -73,13 +73,25 @@ bool fileIsMoreRecentlyModified(const char* filename, const char* reference)
 	if (stat(filename, &fileStat) == -1)
 	{
 		if (logging.fileSystem || errno != ENOENT)
+		{
+			Logf(
+			    "fileIsMoreRecentlyModified() encountered the following error while trying to stat "
+			    "'%s'\n",
+			    filename);
 			perror("fileIsMoreRecentlyModified: ");
+		}
 		return true;
 	}
 	if (stat(reference, &referenceStat) == -1)
 	{
 		if (logging.fileSystem || errno != ENOENT)
+		{
+			Logf(
+			    "fileIsMoreRecentlyModified() encountered the following error while trying to stat "
+			    "'%s'\n",
+			    filename);
 			perror("fileIsMoreRecentlyModified: ");
+		}
 		return true;
 	}
 
