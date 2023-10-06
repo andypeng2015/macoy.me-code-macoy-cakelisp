@@ -501,6 +501,15 @@
       (token-splice-rest body tokens)))
   (return true))
 
+;; [start, end]
+(defmacro each-in-closed-interval (start any end any iterator-name symbol &rest body any)
+  (tokenize-push output
+    (c-for (var (token-splice iterator-name) int (token-splice start))
+        (<= (token-splice iterator-name) (token-splice end))
+        (incr (token-splice iterator-name))
+      (token-splice-rest body tokens)))
+  (return true))
+
 ;; [start, end] where start >= end
 (defmacro each-in-closed-interval-descending (start-max any end-min any
                                               iterator-name symbol
