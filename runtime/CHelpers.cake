@@ -121,6 +121,42 @@
   (addLangTokenOutput (field output source) StringOutMod_EndStatement (addr signature-token))
   (return true))
 
+(defgenerator declare-extern-function-global (name-token (ref symbol) signature-index (index array))
+  (quick-token-at signature-token signature-index)
+  (var return-type-start int -1)
+  (var is-variadic-index int -1)
+  (var arguments (template (in std vector) FunctionArgumentTokens))
+  (unless (parseFunctionSignature tokens signature-index arguments
+                                  return-type-start is-variadic-index)
+    (return false))
+
+  (var end-signature-index int (FindCloseParenTokenIndex tokens signature-index))
+  (unless (outputFunctionReturnType environment context tokens output return-type-start
+                                    startTokenIndex
+                                    end-signature-index
+                                    false ;; Output to source
+                                    true ;; Output to header
+                                    RequiredFeatureExposure_ModuleLocal)
+    (return false))
+
+  (addStringOutput (path output . header) (field name-token contents)
+                   StringOutMod_ConvertFunctionName
+                   (addr name-token))
+
+  (addLangTokenOutput (field output header) StringOutMod_OpenParen (addr signature-token))
+
+  (unless (outputFunctionArguments environment context tokens output arguments
+                                   is-variadic-index
+                                   false ;; Output to source
+                                   true ;; Output to header
+                                   RequiredFeatureExposure_ModuleLocal)
+    (return false))
+
+  (addLangTokenOutput (field output header) StringOutMod_CloseParen (addr signature-token))
+
+  (addLangTokenOutput (field output header) StringOutMod_EndStatement (addr signature-token))
+  (return true))
+
 ;; Creates struct/class forward declarations in header files.
 ;; Example usage:
 ;; (forward-declare (namespace Ogre (class item) (struct my-struct)))

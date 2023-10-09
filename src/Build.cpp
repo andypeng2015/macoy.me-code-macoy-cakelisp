@@ -902,7 +902,7 @@ bool cppFileNeedsBuild(EvaluatorEnvironment& environment, const char* sourceFile
 		if (!fileExists(artifactFilename))
 			Log("\tfile does not exist\n");
 		else if (!canUseCache)
-			Log("\tobject files updated\n");
+			Log("\tsource file updated\n");
 
 		if (!commandEqualsCached)
 			Log("\tcommand changed since last run\n");

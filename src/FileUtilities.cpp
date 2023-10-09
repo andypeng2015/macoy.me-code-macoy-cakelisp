@@ -128,6 +128,32 @@ bool fileIsMoreRecentlyModified(const char* filename, const char* reference)
 		return true;
 	}
 
+	{
+		SYSTEMTIME systemTime;
+		FILETIME systemFileTime;
+		GetSystemTime(&systemTime);
+		SystemTimeToFileTime(&systemTime, &systemFileTime);
+		if (CompareFileTime(&systemFileTime, &ftWrite) == -1)
+		{
+			// Line number here only to match common compile log error regex
+			Logf(
+			    "%s:%d: warning: File time is greater than the current system time; this will "
+			    "break build caching. Has the system clock been changed since the file was last "
+			    "written? This file should have its modified time updated to be less than the "
+			    "system clock time.\n",
+			    filename, 1);
+		}
+		if (CompareFileTime(&systemFileTime, &ftWriteRef) == -1)
+		{
+			Logf(
+			    "%s:%d: warning: File time is greater than the current system time; this will "
+			    "break build caching. Has the system clock been changed since the file was last "
+			    "written? This file should have its modified time updated to be less than the "
+			    "system clock time.\n",
+			    reference, 1);
+		}
+	}
+
 	CloseHandle(hFile);
 	CloseHandle(hReference);
 	return CompareFileTime(&ftWrite, &ftWriteRef) >= 1;
