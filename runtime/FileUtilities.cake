@@ -179,6 +179,19 @@
     (scope
      (return false))))
 
+(defun open-read-file-into-heap (filename (addr (const char))
+                                 ;; Pass 0 for no max
+                                 maximum-size size_t
+                                 file-size-out (addr size_t)
+                                 &return (addr char))
+  (if-open-file-scoped filename "rb" in-file
+    (scope
+     ;; Necessary because if we return right away our deferred close will close the file before we read!
+     (var result (addr char) (read-file-into-memory-ex in-file maximum-size file-size-out))
+     (return result))
+    (scope
+     (return null))))
+
 (defun write-string (out-file (addr FILE) out-string (addr (const char)))
   (var string-length size_t (strlen out-string))
   ;; (fprintf stderr "%s has length %d\n" out-string (type-cast string-length int))
