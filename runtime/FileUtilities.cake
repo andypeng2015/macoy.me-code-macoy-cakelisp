@@ -160,6 +160,23 @@
   (set (at (deref size-out) out-buffer) 0)
   (return out-buffer))
 
+;; Returns out-buffer if data fits, null if buffer is too small
+(defun read-file-into-buffer-ex (in-file (addr FILE)
+                                 out-buffer (addr char)
+                                 ;; If file is larger than this, quit early
+                                 ;; This allows the program to decide to handle large files differently
+                                 ;; Pass 0 for no max
+                                 maximum-size size_t
+                                 size-out (addr size_t)
+                                 &return (addr char))
+  (fseek in-file 0 SEEK_END)
+  (set (deref size-out) (ftell in-file))
+  (rewind in-file)
+  (when (and maximum-size (> (deref size-out) maximum-size))
+    (return null))
+  (fread out-buffer (deref size-out) 1 in-file)
+  (return out-buffer))
+
 ;; TODO: Windows CreateFile version of this
 (defun read-file-into-memory (in-file (addr FILE) &return (addr char))
   (fseek in-file 0 SEEK_END)
@@ -176,6 +193,19 @@
      ;; Necessary because if we return right away our deferred close will close the file before we read!
      (var result int (fread buffer buffer-size 1 in-file))
      (return (= 1 result)))
+    (scope
+     (return false))))
+
+(defun open-read-variable-length-file-into-buffer
+    (filename (addr (const char))
+     buffer (addr void)
+     buffer-size size_t
+     file-size-out (addr size_t)
+     &return bool)
+  (if-open-file-scoped filename "rb" in-file
+    (scope
+     (var result (addr char) (read-file-into-buffer-ex in-file buffer buffer-size file-size-out))
+     (return (!= result null)))
     (scope
      (return false))))
 
