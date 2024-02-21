@@ -1,7 +1,5 @@
 ;; Dynamically load code from shared objects (.so) or dynamic libraries (.dll)
-;; This code was based on cakelisp/src/DynamicLoader.cpp, which is GPL, but I wanted runtime to be
-;; MIT, so this copy is justified (this comment is by Macoy Madson, so I can change the license)
-(c-import "<stdio.h>" "<string>" "<unordered_map>")
+(c-import "<stdio.h>" "<string.h>" "<stdlib.h>")
 
 (import "FileUtilities.cake")
 
@@ -17,48 +15,46 @@
    "This module requires platform-specific code. Please define your platform before importing" \
    " this module, e.g.: (comptime-define-symbol 'Unix). Supported platforms: 'Unix, 'Windows")))
 
-(def-type-alias-global DynamicLibHandle (addr void))
+(def-type-alias-global dynamic-library-handle (addr void))
 
-(c-preprocessor-define MAX_PATH_LENGTH 256)
+(c-preprocessor-define MAX_PATH_LENGTH 1024)
 
-(defstruct DynamicLibrary
-  handle DynamicLibHandle)
-
-(def-type-alias DynamicLibraryMap (template (in std unordered_map) (in std string) DynamicLibrary))
-(var dynamicLibraries DynamicLibraryMap)
-
-;; allow-global-linking = Allow subsequently loaded libraries to resolve from this library You do
+;; allow-global-linking = Allow subsequently loaded libraries to resolve from this library. You do
 ;;  NOT want this if you intend to reload the library, because it may resolve to the old version
-(defun dynamic-library-load (libraryPath (addr (const char))
-                             allow-global-linking bool
-                             &return DynamicLibHandle)
-  (var libHandle (addr void) null)
+(defun dynamic-library-load
+    (library-path (addr (const char))
+     allow-global-linking int
+     &return dynamic-library-handle)
+  (var lib-handle (addr void) null)
 
   (comptime-cond
    ('Unix
     ;; Clear error
     (dlerror)
 
+    (var absolute-path (addr char)
+      (make-absolute-path-allocated null library-path))
+    (defer (free absolute-path))
+
     ;; RTLD_LAZY: Don't look up symbols the shared library needs until it encounters them
-    ;; RTLD_GLOBAL: Allow subsequently loaded libraries to resolve from this library (mainly for
-    ;; compile-time function execution)
+    ;; RTLD_GLOBAL: Allow subsequently loaded libraries to resolve from this library
     ;; Note that this requires linking with -Wl,-rpath,. in order to turn up relative path .so files
-    (if allow-global-linking
-        (set libHandle (dlopen libraryPath (bit-or RTLD_LAZY RTLD_GLOBAL)))
-        (set libHandle (dlopen libraryPath (bit-or RTLD_LAZY RTLD_LOCAL))))
+    (set lib-handle
+         (dlopen absolute-path (bit-or RTLD_LAZY (? allow-global-linking RTLD_GLOBAL RTLD_LOCAL))))
 
     (var error (addr (const char)) (dlerror))
-    (when (or (not libHandle) error)
+    (when (or (not lib-handle) error)
       (fprintf stderr "DynamicLoader Error:\n%s\n" error)
       (return null)))
    ('Windows
     ;; TODO Clean this up! Only the cakelispBin is necessary I think (need to double check that)
     ;; TODO Clear added dirs after? (RemoveDllDirectory())
-    (var absoluteLibPath (addr char)
-      (make-absolute-path-allocated null libraryPath))
+    (var absolute-path (addr char)
+      (make-absolute-path-allocated null library-path))
+    (defer (free absolute-path))
     (var dllDirectory (array MAX_PATH_LENGTH char) (array 0))
-    (get-directory-from-path absoluteLibPath dllDirectory (sizeof dllDirectory))
-    (path-convert-to-backward-slashes absoluteLibPath)
+    (get-directory-from-path absolute-path dllDirectory (sizeof dllDirectory))
+    (path-convert-to-backward-slashes absolute-path)
     (var dll-directory-length size_t (strlen dllDirectory))
     ;; Append the trailing slash for Windows
     (set (at dll-directory-length dllDirectory) '/')
@@ -66,10 +62,10 @@
     (path-convert-to-backward-slashes dllDirectory)
     (scope ;; DLL directory
      (var wchars_num int (MultiByteToWideChar CP_UTF8 0 dllDirectory -1 null 0))
-     (var wstrDllDirectory (addr wchar_t) (new-array wchars_num wchar_t))
+     (var wstrDllDirectory (addr wchar_t) (malloc (* (sizeof wchar_t) wchars_num)))
+     (defer (free wstrDllDirectory))
      (MultiByteToWideChar CP_UTF8 0 dllDirectory -1 wstrDllDirectory wchars_num)
-     (AddDllDirectory wstrDllDirectory)
-     (delete-array wstrDllDirectory))
+     (AddDllDirectory wstrDllDirectory))
 
     ;; When loading cakelisp.lib, it will actually need to find cakelisp.exe for the symbols
     ;; This is only necessary for Cakelisp itself; left here for reference
@@ -83,22 +79,20 @@
     ;;  (free (type-cast cakelispBinDirectory (addr void)))
     ;;  (delete-array wstrDllDirectory))
 
-    (set libHandle (LoadLibraryEx absoluteLibPath null
+    (set lib-handle (LoadLibraryEx absolute-path null
                                   (bit-or LOAD_LIBRARY_SEARCH_USER_DIRS
                                           LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)))
-    (unless libHandle
-      (fprintf stderr "DynamicLoader Error: Failed to load %s with code %d\n" absoluteLibPath
+    (unless lib-handle
+      (fprintf stderr "DynamicLoader Error: Failed to load %s with code %d\n" absolute-path
                (GetLastError))
-      (free (type-cast absoluteLibPath (addr void)))
-      (return null))
-    (free (type-cast absoluteLibPath (addr void)))))
+      (return null))))
 
-  (set (at libraryPath dynamicLibraries) (array libHandle))
-  (return libHandle))
+  (return lib-handle))
 
-(defun dynamic-library-get-symbol (library DynamicLibHandle
-                                   symbolName (addr (const char))
-                                   &return (addr void))
+(defun dynamic-library-get-symbol
+    (library dynamic-library-handle
+     symbol-name (addr (const char))
+     &return (addr void))
   (unless library
     (fprintf stderr "DynamicLoader Error: Received empty library handle\n")
     (return null))
@@ -111,7 +105,7 @@
       (fprintf stderr "DynamicLoader Error:\n%s\n" error)
       (return null))
 
-    (var symbol (addr void) (dlsym library symbolName))
+    (var symbol (addr void) (dlsym library symbol-name))
 
     (set error (dlerror))
     (when error
@@ -122,7 +116,7 @@
    ('Windows
     (var procedure (addr void)
          (type-cast
-          (GetProcAddress (type-cast library HINSTANCE) symbolName) (addr void)))
+          (GetProcAddress (type-cast library HINSTANCE) symbol-name) (addr void)))
     (unless procedure
       (fprintf stderr "DynamicLoader Error:\n%d\n" (GetLastError))
       (return null))
@@ -130,34 +124,12 @@
    (true
     (return null))))
 
-(defun dynamic-library-close-all ()
-  (for-in libraryPair (ref (template (in std pair) (const (in std string)) DynamicLibrary)) dynamicLibraries
-          (comptime-cond
-           ('Unix
-            (dlclose (field libraryPair second handle)))
-           ('Windows
-            (FreeLibrary (type-cast (field libraryPair second handle) HMODULE)))))
-  (call-on clear dynamicLibraries))
-
-(defun dynamic-library-close (handleToClose DynamicLibHandle)
-  (var libHandle DynamicLibHandle null)
-  (var libraryIt (in DynamicLibraryMap iterator) (call-on begin dynamicLibraries))
-  (while (!= libraryIt (call-on end dynamicLibraries))
-    (when (= handleToClose (path libraryIt > second . handle))
-      (set libHandle (path libraryIt > second . handle))
-      (call-on erase dynamicLibraries libraryIt)
-      (break))
-    (incr libraryIt))
-
-  (unless libHandle
-    (fprintf stderr "warning: closing library which wasn't in the list of loaded libraries\n")
-    (set libHandle handleToClose))
-
+(defun dynamic-library-close (handle dynamic-library-handle)
   (comptime-cond
    ('Unix
-    (dlclose libHandle))
+    (dlclose handle))
    ('Windows
-    (FreeLibrary (type-cast libHandle HMODULE)))))
+    (FreeLibrary (type-cast handle HMODULE)))))
 
 ;;
 ;; Building
