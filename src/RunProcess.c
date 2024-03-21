@@ -502,7 +502,6 @@ void readProcessPipe(Subprocess* process, SubprocessOnOutputFunc onOutput)
 void pollSubprocessOutput(SubprocessOnOutputFunc onOutput)
 {
 #if defined(UNIX) || defined(MACOS)
-	while (true)
 	{
 		int highestFileDescriptor = 0;
 		fd_set readPipes;
@@ -521,12 +520,12 @@ void pollSubprocessOutput(SubprocessOnOutputFunc onOutput)
 		if (selectResult == 0)
 		{
 			// Nothing to read
-			break;
+			return;
 		}
 		else if (selectResult == -1)
 		{
 			perror("Reading subprocess output");
-			break;
+			return;
 		}
 		for (size_t i = 0; i < ArraySize(s_subprocesses); ++i)
 		{
@@ -544,6 +543,11 @@ void pollSubprocessOutput(SubprocessOnOutputFunc onOutput)
 					if (onOutput)
 						onOutput(processOutputBuffer);
 				}
+			}
+			if (waitpid(process->processId, process->statusOut, WNOHANG) == process->processId)
+			{
+				close(process->pipeReadFileDescriptor);
+				freeSubprocessSlot(process);
 			}
 		}
 	}
@@ -578,6 +582,17 @@ void pollSubprocessOutput(SubprocessOnOutputFunc onOutput)
 				buffer[bytesRead] = 0;
 				onOutput(buffer);
 			}
+		}
+
+		DWORD exitCode = 0;
+		if (GetExitCodeProcess(process->processInfo->hProcess, &exitCode) != STILL_ACTIVE)
+		{
+			*(process->statusOut) = exitCode;
+
+			// Close process, thread, and stdout handles.
+			CloseHandle(process->processInfo->hProcess);
+			CloseHandle(process->processInfo->hThread);
+			CloseHandle(process->hChildStd_OUT_Rd);
 		}
 	}
 #endif
