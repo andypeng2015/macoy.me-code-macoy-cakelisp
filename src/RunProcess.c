@@ -584,8 +584,12 @@ void pollSubprocessOutput(SubprocessOnOutputFunc onOutput)
 			}
 		}
 
-		DWORD exitCode = 0;
-		if (GetExitCodeProcess(process->processInfo->hProcess, &exitCode) != STILL_ACTIVE)
+		// Set to -1 in case GetExitCodeProcess returns an error, in which case we don't want to
+		// fool anyone looking at that status that the return was 0 (typically meaning success).
+		DWORD exitCode = -1;
+		int getExitCodeResult = GetExitCodeProcess(process->processInfo->hProcess, &exitCode);
+		// (todo robustness) Handle return value 0 error
+		if (exitCode != STILL_ACTIVE)
 		{
 			*(process->statusOut) = exitCode;
 
@@ -593,6 +597,8 @@ void pollSubprocessOutput(SubprocessOnOutputFunc onOutput)
 			CloseHandle(process->processInfo->hProcess);
 			CloseHandle(process->processInfo->hThread);
 			CloseHandle(process->hChildStd_OUT_Rd);
+
+			freeSubprocessSlot(process);
 		}
 	}
 #endif
