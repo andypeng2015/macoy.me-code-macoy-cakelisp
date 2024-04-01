@@ -196,6 +196,18 @@
     (scope
      (return false))))
 
+(defun write-to-file (filename (addr (const char))
+                      buffer (addr void)
+                      buffer-size size_t
+                      &return bool)
+  (if-open-file-scoped filename "wb" out-file
+    (scope
+     ;; Necessary because if we return right away our deferred close will close the file before we write!
+     (var result int (fwrite buffer buffer-size 1 out-file))
+     (return (= 1 result)))
+    (scope
+     (return false))))
+
 (defun open-read-variable-length-file-into-buffer
     (filename (addr (const char))
      buffer (addr void)
