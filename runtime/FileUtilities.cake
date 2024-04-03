@@ -197,7 +197,7 @@
      (return false))))
 
 (defun write-to-file (filename (addr (const char))
-                      buffer (addr void)
+                      buffer (addr (const void))
                       buffer-size size_t
                       &return bool)
   (if-open-file-scoped filename "wb" out-file
