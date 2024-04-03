@@ -255,7 +255,13 @@ static void writeStringOutput(const NameStyleSettings& nameSettings,
 			}
 			// Handle multiline strings
 			else if (*currentChar == '\n')
+			{
 				Writer_Writef(state, "\\n\"\n\"");
+			}
+			else if (*currentChar == '\r')
+			{
+				// Why you touching my newlines! Stop! Likely git normalizing. We're going to just kill them here.
+			}
 			else
 				Writer_Writef(state, "%c", *currentChar);
 			previousChar = *currentChar;
