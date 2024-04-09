@@ -179,7 +179,6 @@
 
 ;; TODO: Windows CreateFile version of this
 (defun read-file-into-memory (in-file (addr FILE) &return (addr char))
-  (fseek in-file 0 SEEK_END)
   (var file-size size_t)
   (return (read-file-into-memory-ex in-file 0 (addr file-size))))
 
