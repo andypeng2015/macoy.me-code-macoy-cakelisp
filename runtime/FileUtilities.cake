@@ -297,6 +297,7 @@
 
 (defstruct entry-details
   path (addr char)
+  entry-name (addr (const char))
   size size_t
   is-directory bool ;; TODO: Use flags to save space
   can-read bool)
@@ -337,6 +338,7 @@
                (continue))
              (set-fields (token-splice os-agnostic-entry-variable)
                path (token-splice entry-full-path-variable)
+               entry-name (path (token-splice os-entry-variable) > d_name)
                is-directory (S_ISDIR (field entry-stat-details st_mode))
                size (field entry-stat-details st_size)
                can-read (bit-and (field entry-stat-details st_mode) S_IROTH))
@@ -388,6 +390,7 @@
                      (field (token-splice os-directory-variable) nFileSizeHigh))
                 (set-fields (token-splice os-agnostic-entry-variable)
                   path (token-splice entry-full-path-variable)
+                  entry-name (field (token-splice os-directory-variable) cFileName)
                   is-directory is-directory
                   size (type-cast (field file-size QuadPart) size_t)
                   ;; Probably not correct.
@@ -401,7 +404,8 @@
     (return true))))
 
 (def-function-signature-global each-entry-in-directory-callback
-    (entry (addr entry-details) entry-was-detailed-successfully bool
+    (entry (addr entry-details)
+     entry-was-detailed-successfully bool
      userdata (addr void)))
 (defun each-entry-in-directory-call (start-directory-name (addr (const char))
                                      callback each-entry-in-directory-callback
