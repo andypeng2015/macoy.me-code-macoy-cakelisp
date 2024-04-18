@@ -156,7 +156,8 @@
   (when (and maximum-size (> (deref size-out) maximum-size))
     (return null))
   (var-cast-to out-buffer (addr char) (malloc (+ 1 (deref size-out))))
-  (fread out-buffer (deref size-out) 1 in-file)
+  (unless (= 1 (fread out-buffer (deref size-out) 1 in-file))
+    (return null))
   (set (at (deref size-out) out-buffer) 0)
   (return out-buffer))
 
@@ -174,7 +175,8 @@
   (rewind in-file)
   (when (and maximum-size (> (deref size-out) maximum-size))
     (return null))
-  (fread out-buffer (deref size-out) 1 in-file)
+  (unless (= 1 (fread out-buffer (deref size-out) 1 in-file))
+    (return null))
   (return out-buffer))
 
 ;; TODO: Windows CreateFile version of this
@@ -239,12 +241,19 @@
   (fwrite (addr string-length) (sizeof string-length) 1 out-file)
   (fwrite out-string string-length 1 out-file))
 
-(defun read-string (in-file (addr FILE) out-string-buffer (addr char) out-string-buffer-length size_t)
+(defun read-string
+    (in-file (addr FILE)
+     out-string-buffer (addr char)
+     out-string-buffer-length size_t
+     &return bool)
   (var string-length size_t 0)
-  (fread (addr string-length) (sizeof string-length) 1 in-file)
+  (unless (= 1 (fread (addr string-length) (sizeof string-length) 1 in-file))
+    (return false))
   ;; (fprintf stderr "Next string has length %d\n" (type-cast string-length int))
   (assert (<= string-length out-string-buffer-length))
-  (fread out-string-buffer string-length 1 in-file))
+  (unless (= 1 (fread out-string-buffer string-length 1 in-file))
+    (return false))
+  (return true))
 
 ;; Plain old data with a known size
 (defmacro write-pod (item any out-file any)
