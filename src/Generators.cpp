@@ -1056,7 +1056,7 @@ bool DefunGenerator(EvaluatorEnvironment& environment, const EvaluatorContext& c
 	if (!outputFunctionArguments(environment, context, tokens, *functionOutput, arguments,
 	                             isVariadicIndex,
 	                             /*outputSource=*/true,
-	                             /*outputHeader=*/shouldDeclare, exposure))
+	                             /*outputHeader=*/shouldDeclare, exposure, &argsStart))
 		return false;
 
 	std::vector<FunctionArgumentMetadata> argumentsMetadata;
@@ -1173,7 +1173,8 @@ bool DefFunctionSignatureGenerator(EvaluatorEnvironment& environment,
 	        environment, context, tokens, output, arguments, isVariadicIndex,
 	        /*outputSource=*/isModuleLocal,
 	        /*outputHeader=*/!isModuleLocal,
-	        isModuleLocal ? RequiredFeatureExposure_ModuleLocal : RequiredFeatureExposure_Global))
+	        isModuleLocal ? RequiredFeatureExposure_ModuleLocal : RequiredFeatureExposure_Global,
+	        &argsStart))
 		return false;
 
 	addLangTokenOutput(outputDest, StringOutMod_CloseParen, &tokens[endArgsIndex]);

@@ -113,7 +113,8 @@
                                    is-variadic-index
                                    true ;; Output to source
                                    false ;; Output to header
-                                   RequiredFeatureExposure_ModuleLocal)
+                                   RequiredFeatureExposure_ModuleLocal
+                                   (addr (at signature-index tokens)))
     (return false))
 
   (addLangTokenOutput (field output source) StringOutMod_CloseParen (addr signature-token))
@@ -149,7 +150,8 @@
                                    is-variadic-index
                                    false ;; Output to source
                                    true ;; Output to header
-                                   RequiredFeatureExposure_ModuleLocal)
+                                   RequiredFeatureExposure_ModuleLocal
+                                   (addr (at signature-index tokens)))
     (return false))
 
   (addLangTokenOutput (field output header) StringOutMod_CloseParen (addr signature-token))

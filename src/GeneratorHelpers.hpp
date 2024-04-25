@@ -127,7 +127,8 @@ CAKELISP_API bool outputFunctionArguments(EvaluatorEnvironment& environment,
                                           const std::vector<Token>& tokens, GeneratorOutput& output,
                                           const std::vector<FunctionArgumentTokens>& arguments,
                                           int isVariadicIndex, bool outputSource, bool outputHeader,
-                                          RequiredFeatureExposure exposure);
+                                          RequiredFeatureExposure exposure,
+                                          const Token* blameToken);
 
 // The exposure determines how the type is going to be used, which helps inform RequiredFeatures
 CAKELISP_API bool tokenizedCTypeToString_Recursive(EvaluatorEnvironment& environment,

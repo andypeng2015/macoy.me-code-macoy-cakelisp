@@ -642,7 +642,7 @@ bool outputFunctionArguments(EvaluatorEnvironment& environment, const EvaluatorC
                              const std::vector<Token>& tokens, GeneratorOutput& output,
                              const std::vector<FunctionArgumentTokens>& arguments,
                              int isVariadicIndex, bool outputSource, bool outputHeader,
-                             RequiredFeatureExposure exposure)
+                             RequiredFeatureExposure exposure, const Token* blameToken)
 {
 	int numFunctionArguments = arguments.size();
 	for (int i = 0; i < numFunctionArguments; ++i)
@@ -707,6 +707,14 @@ bool outputFunctionArguments(EvaluatorEnvironment& environment, const EvaluatorC
 		if (outputHeader)
 			addStringOutput(output.header, "...",
 			                StringOutMod_None, &tokens[isVariadicIndex]);
+	}
+
+	if (!numFunctionArguments && isVariadicIndex < 0)
+	{
+		if (outputSource)
+			addStringOutput(output.source, "void", StringOutMod_None, blameToken);
+		if (outputHeader)
+			addStringOutput(output.header, "void", StringOutMod_None, blameToken);
 	}
 
 	return true;
