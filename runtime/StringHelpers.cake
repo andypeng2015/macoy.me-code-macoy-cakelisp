@@ -19,7 +19,6 @@
   (unless (and haystack needle)
     (return null))
   (var needle-end (addr (const char)) (+ needle (strlen needle)))
-  (var match-start (addr (const char)) null)
   (each-char-in-string-const haystack haystack-char
     (var match (addr (const char)) needle)
     (var match-lower-char char (deref match))
