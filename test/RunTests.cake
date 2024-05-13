@@ -25,7 +25,8 @@
      (array "Cpp helpers" "test/CppHelpersTest.cake")
      (array "Tutorial: Basics" "test/Tutorial_Basics.cake")
      (array "Defer" "test/Defer.cake")
-     (array "Destroy comptime variables" "test/DestroyComptimeVariables.cake")))
+     (array "Destroy comptime variables" "test/DestroyComptimeVariables.cake")
+     (array "Bitwise operators" "test/BitOperators.cake")))
 
   (var platform-config (addr (const char))
     (comptime-cond

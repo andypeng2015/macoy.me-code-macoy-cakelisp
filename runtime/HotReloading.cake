@@ -22,7 +22,7 @@
 
 (var registered-functions FunctionReferenceMap)
 
-(var current-lib DynamicLibHandle null)
+(var current-lib DynamicLibraryHandle null)
 (comptime-cond
  ('Unix
   (var hot-reload-lib-path (addr (const char)) "libGeneratedCakelisp.so")
@@ -131,7 +131,8 @@
   (return true))
 
 (defun hot-reload-clean-up ()
-  (dynamic-library-close-all))
+  (when current-lib
+    (dynamic-library-close current-lib)))
 
 ;;
 ;; Data/state management

@@ -3011,10 +3011,14 @@ bool CStatementGenerator(EvaluatorEnvironment& environment, const EvaluatorConte
 	    {OpenParen, nullptr, -1}, {Splice, "&", 1}, {CloseParen, nullptr, -1}};
 	const CStatementOperation bitwiseXOr[] = {
 	    {OpenParen, nullptr, -1}, {Splice, "^", 1}, {CloseParen, nullptr, -1}};
-	const CStatementOperation bitwiseOnesComplement[] = {{Keyword, "~", -1},
-	                                                     {Expression, nullptr, 1}};
-	const CStatementOperation bitwiseLeftShift[] = {{Splice, "<<", 1}};
-	const CStatementOperation bitwiseRightShift[] = {{Splice, ">>", 1}};
+	const CStatementOperation bitwiseOnesComplement[] = {{OpenParen, nullptr, -1},
+	                                                     {Keyword, "~", -1},
+	                                                     {Expression, nullptr, 1},
+	                                                     {CloseParen, nullptr, -1}};
+	const CStatementOperation bitwiseLeftShift[] = {
+	    {OpenParen, nullptr, -1}, {Splice, "<<", 1}, {CloseParen, nullptr, -1}};
+	const CStatementOperation bitwiseRightShift[] = {
+	    {OpenParen, nullptr, -1}, {Splice, ">>", 1}, {CloseParen, nullptr, -1}};
 
 	// Need both parens and only accept two parameters, otherwise operator precedence will confuse
 	const CStatementOperation relationalEquality[] = {{OpenParen, nullptr, -1},
