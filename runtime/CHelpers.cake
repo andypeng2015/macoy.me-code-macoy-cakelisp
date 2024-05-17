@@ -806,6 +806,16 @@
       (__alignof__ (token-splice type-or-field)))))
   (return true))
 
+(defmacro mem-align
+   (value any
+    desired-alignment-power-of-two any)
+  (tokenize-push output
+    (bit-and
+     (+ (token-splice value)
+        (- (token-splice desired-alignment-power-of-two) 1))
+     (bit-not (- (token-splice desired-alignment-power-of-two) 1))))
+  (return true))
+
 (defmacro swap (a any b any type any)
   (tokenize-push output
     (scope
