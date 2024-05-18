@@ -51,7 +51,7 @@ const char* tokenizeLine(const char* inputLine, const char* source, unsigned int
 	{                                                                            \
 		if (contentsBufferWrite - contentsBuffer < (long)sizeof(contentsBuffer)) \
 		{                                                                        \
-			*contentsBufferWrite = *currentChar;                                 \
+			*contentsBufferWrite = (character);                                  \
 			++contentsBufferWrite;                                               \
 			*contentsBufferWrite = '\0';                                         \
 		}                                                                        \
