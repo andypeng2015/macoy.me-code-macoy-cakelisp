@@ -512,16 +512,18 @@ bool AddStringOptionsGenerator(EvaluatorEnvironment& environment, const Evaluato
 		if (!ExpectTokenType("add string options", currentToken, TokenType_String))
 			return false;
 
-		bool found = false;
-		for (const std::string& existingValue : *destination->stringList)
-		{
-			if (currentToken.contents.compare(existingValue) == 0)
-			{
-				found = true;
-				break;
-			}
-		}
-		if (!found)
+		// We can't remove arguments based on uniqueness if there's e.g. a space like in
+		// ("/D" "A=B"), because then all subsequent "/D" will be filtered out!
+		// bool found = false;
+		// for (const std::string& existingValue : *destination->stringList)
+		// {
+		// 	if (currentToken.contents.compare(existingValue) == 0)
+		// 	{
+		// 		found = true;
+		// 		break;
+		// 	}
+		// }
+		// if (!found)
 		{
 			destination->stringList->push_back(currentToken.contents);
 

@@ -10,7 +10,7 @@
   (c-import "<stdlib.h>" "<libgen.h>" "<string.h>"))
  ('Windows
   (c-preprocessor-define WIN32_LEAN_AND_MEAN)
-  (c-import "<windows.h>"))
+  (c-import "<windows.h>" "<stdlib.h>"))
  (true
   ;; If you're hitting this, you may need to port this over to whatever new platform you are on
   (comptime-error
