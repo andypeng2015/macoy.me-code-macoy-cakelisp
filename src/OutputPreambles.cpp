@@ -41,6 +41,15 @@ void makeCompileTimeHeaderFooter(GeneratorOutput& headerOut, GeneratorOutput& fo
 		addLangTokenOutput(headerOut.source, StringOutMod_NewlineAfter, blameToken);
 	}
 
+	// Don't instantiate these common class templates. Shrinks objects and saves time.
+	addStringOutput(headerOut.source, "extern template class std::vector<Token>;",
+	                StringOutMod_NewlineAfter, blameToken);
+	addStringOutput(headerOut.source, "extern template class std::vector<std::string>;",
+	                StringOutMod_NewlineAfter, blameToken);
+	addStringOutput(headerOut.source,
+	                "extern template class std::vector<TokenizePushSpliceArgument>;",
+	                StringOutMod_NewlineAfter, blameToken);
+
 	// Must use extern "C" for dynamic symbols, because otherwise name mangling makes things hard
 	addStringOutput(headerOut.source, "extern \"C\" {", StringOutMod_NewlineAfter, blameToken);
 

@@ -177,10 +177,10 @@ struct TokenizePushSpliceArgument
 	const std::vector<Token>* sourceTokens;
 };
 
-struct TokenizePushContext
-{
-	std::vector<TokenizePushSpliceArgument> spliceArguments;
-};
+struct TokenizePushContext;
+
+CAKELISP_API TokenizePushContext* TokenizeCreateContext();
+CAKELISP_API void TokenizeFreeContext(TokenizePushContext* context);
 
 CAKELISP_API void TokenizePushSpliceArray(TokenizePushContext* spliceContext,
                                           const std::vector<Token>* sourceTokens);

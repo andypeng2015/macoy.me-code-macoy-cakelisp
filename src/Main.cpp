@@ -60,6 +60,7 @@ int main(int numArguments, char* arguments[])
 	bool listBuiltInGeneratorsThenQuit = false;
 	bool listBuiltInGeneratorMetadataThenQuit = false;
 	bool waitForDebugger = false;
+	bool buildComptimeDebugSymbols = false;
 #ifdef WINDOWS
 	bool listVisualStudioThenQuit = false;
 #endif
@@ -85,6 +86,9 @@ int main(int numArguments, char* arguments[])
 	    {"--find-visual-studio", &listVisualStudioThenQuit,
 	     "List where Visual Studio is and what the current Windows SDK is."},
 #endif
+	    {"--comptime-debug-symbols", &buildComptimeDebugSymbols,
+	     "Build compile-time functions with debug symbols. This allows step-debugging on "
+	     "compile-time functions."},
 	    // Logging
 	    {"--verbose-phases", &logging.phases,
 	     "Output labels for each major phase Cakelisp goes through"},
@@ -274,6 +278,8 @@ int main(int numArguments, char* arguments[])
 	}
 
 	ModuleManager moduleManager = {};
+	// Must be set before we initialize
+	moduleManager.environment.buildComptimeDebugSymbols = buildComptimeDebugSymbols;
 	moduleManagerInitialize(moduleManager);
 
 	// Set options after initialization

@@ -391,6 +391,10 @@ struct EvaluatorEnvironment
 	// Whether to enable MSVC-specific hacks/conversions
 	bool isMsvcCompiler;
 
+	// Whether to build compile-time functions with debug symbols. Must be set before
+	// moduleManagerInitialize().
+	bool buildComptimeDebugSymbols;
+
 	// Whether it is okay to skip an operation if the resultant file is already in the cache (and
 	// the source file hasn't been modified more recently)
 	bool useCachedFiles;

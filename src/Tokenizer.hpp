@@ -51,3 +51,7 @@ CAKELISP_API bool appendTokenToString(const Token& token, char** at, char* buffe
                                       int bufferSize);
 
 extern CAKELISP_API int g_totalLinesTokenized;
+
+// Unused in Cakelisp, but some external macros use it, so we need to instantiate it because
+// std::vector isn't instantiated by comptime modules.
+template void std::vector<Token>::clear();

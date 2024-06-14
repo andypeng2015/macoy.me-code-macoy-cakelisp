@@ -2443,7 +2443,7 @@ bool TokenizePushGenerator(EvaluatorEnvironment& environment, const EvaluatorCon
 	if (startOutputToken == -1)
 		return false;
 
-	addStringOutput(output.source, "TokenizePushContext spliceContext", StringOutMod_None,
+	addStringOutput(output.source, "TokenizePushContext* spliceContext = TokenizeCreateContext()", StringOutMod_None,
 	                &tokens[startTokenIndex]);
 	addLangTokenOutput(output.source, StringOutMod_EndStatement, &tokens[startTokenIndex]);
 
@@ -2506,7 +2506,7 @@ bool TokenizePushGenerator(EvaluatorEnvironment& environment, const EvaluatorCon
 					addStringOutput(output.source, "TokenizePushSpliceTokenExpression(",
 					                StringOutMod_None, &tokens[spliceArg]);
 
-				addStringOutput(output.source, "&spliceContext", StringOutMod_None,
+				addStringOutput(output.source, "spliceContext", StringOutMod_None,
 				                &tokens[spliceArg]);
 				addLangTokenOutput(output.source, StringOutMod_ListSeparator, &tokens[spliceArg]);
 
@@ -2604,7 +2604,7 @@ bool TokenizePushGenerator(EvaluatorEnvironment& environment, const EvaluatorCon
 	addLangTokenOutput(output.source, StringOutMod_ListSeparator, &tokens[startTokenIndex]);
 
 	// Use these arguments to splice tokens in
-	addStringOutput(output.source, "&spliceContext", StringOutMod_None, &tokens[startTokenIndex]);
+	addStringOutput(output.source, "spliceContext", StringOutMod_None, &tokens[startTokenIndex]);
 	addLangTokenOutput(output.source, StringOutMod_ListSeparator, &tokens[startTokenIndex]);
 
 	// Write output argument
@@ -2617,9 +2617,15 @@ bool TokenizePushGenerator(EvaluatorEnvironment& environment, const EvaluatorCon
 	addLangTokenOutput(output.source, StringOutMod_CloseParen, &tokens[startTokenIndex]);
 	addLangTokenOutput(output.source, StringOutMod_OpenBlock, &tokens[startTokenIndex]);
 	addLangTokenOutput(output.source, StringOutMod_ScopeExitAll, &tokens[startTokenIndex]);
+	addStringOutput(output.source, "TokenizeFreeContext(spliceContext)", StringOutMod_None,
+	                &tokens[startTokenIndex]);
+	addLangTokenOutput(output.source, StringOutMod_EndStatement, &tokens[startTokenIndex]);
 	addStringOutput(output.source, "return false", StringOutMod_None, &tokens[startTokenIndex]);
 	addLangTokenOutput(output.source, StringOutMod_EndStatement, &tokens[startTokenIndex]);
 	addLangTokenOutput(output.source, StringOutMod_CloseBlock, &tokens[startTokenIndex]);
+	addStringOutput(output.source, "TokenizeFreeContext(spliceContext)", StringOutMod_None,
+	                &tokens[startTokenIndex]);
+	addLangTokenOutput(output.source, StringOutMod_EndStatement, &tokens[startTokenIndex]);
 	addLangTokenOutput(output.source, StringOutMod_CloseBlock, &tokens[startTokenIndex]);
 	return true;
 }

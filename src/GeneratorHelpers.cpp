@@ -1363,6 +1363,22 @@ bool CompileTimeEvaluateCondition(EvaluatorEnvironment& environment,
 // Tokenize-push
 //
 
+struct TokenizePushContext
+{
+	std::vector<TokenizePushSpliceArgument> spliceArguments;
+};
+
+// This helps avoid template instantiation in each comptime function that uses tokenize-push.
+TokenizePushContext* TokenizeCreateContext()
+{
+	return new TokenizePushContext();
+}
+
+void TokenizeFreeContext(TokenizePushContext* context)
+{
+	delete context;
+}
+
 void TokenizePushSpliceArray(TokenizePushContext* spliceContext, const std::vector<Token>* tokens)
 {
 	TokenizePushSpliceArgument newArgument = {TokenizePushSpliceArgument_Array, nullptr,

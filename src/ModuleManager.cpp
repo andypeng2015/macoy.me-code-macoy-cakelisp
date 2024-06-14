@@ -128,9 +128,6 @@ void moduleManagerInitialize(ModuleManager& manager)
 		    // with this matching as well (use just /MD for release) See
 		    // https://stackoverflow.com/questions/22279052/c-passing-stdstring-by-reference-to-function-in-dll
 		    {ProcessCommandArgumentType_String, "/MDd"},
-		    // Debug only
-		    {ProcessCommandArgumentType_String, "/DEBUG:FASTLINK"},
-		    {ProcessCommandArgumentType_String, "/Zi"},
 		    {ProcessCommandArgumentType_String, "/c"},
 		    {ProcessCommandArgumentType_SourceInput, EmptyString},
 		    {ProcessCommandArgumentType_ObjectOutput, EmptyString},
@@ -145,6 +142,14 @@ void moduleManagerInitialize(ModuleManager& manager)
 			{ProcessCommandArgumentType_String, "/I"},
 		    {ProcessCommandArgumentType_String, windowsSharedIncludePath},
 		};
+
+		if (manager.environment.buildComptimeDebugSymbols)
+		{
+			std::vector<ProcessCommandArgument> msvcDebug = {
+			    {ProcessCommandArgumentType_String, "/DEBUG:FASTLINK"},
+			    {ProcessCommandArgumentType_String, "/Zi"}};
+			PushBackAll(manager.environment.compileTimeBuildCommand.arguments, msvcDebug);
+		}
 
 		manager.environment.compileTimeLinkCommand.fileToExecute = "link.exe";
 		manager.environment.compileTimeLinkCommand.arguments = {
@@ -228,7 +233,6 @@ void moduleManagerInitialize(ModuleManager& manager)
 
 		manager.environment.compileTimeBuildCommand.fileToExecute = defaultCompilerLinker;
 		manager.environment.compileTimeBuildCommand.arguments = {
-		    {ProcessCommandArgumentType_String, "-g"},
 		    {ProcessCommandArgumentType_String, "-c"},
 		    {ProcessCommandArgumentType_SourceInput, EmptyString},
 		    {ProcessCommandArgumentType_String, "-o"},
@@ -237,6 +241,13 @@ void moduleManagerInitialize(ModuleManager& manager)
 		    {ProcessCommandArgumentType_PrecompiledHeaderInclude, EmptyString},
 		    {ProcessCommandArgumentType_String, "-fPIC"},
 		    {ProcessCommandArgumentType_String, "--std=c++11"}};
+
+		if (manager.environment.buildComptimeDebugSymbols)
+		{
+			std::vector<ProcessCommandArgument> clangDebug = {
+			    {ProcessCommandArgumentType_String, "-g"}};
+			PushBackAll(manager.environment.compileTimeBuildCommand.arguments, clangDebug);
+		}
 
 		manager.environment.compileTimeLinkCommand.fileToExecute = defaultCompilerLinker;
 		manager.environment.compileTimeLinkCommand.arguments = {
@@ -316,7 +327,6 @@ void moduleManagerInitialize(ModuleManager& manager)
 
 		manager.environment.compileTimeBuildCommand.fileToExecute = defaultCompilerLinker;
 		manager.environment.compileTimeBuildCommand.arguments = {
-		    {ProcessCommandArgumentType_String, "-g"},
 		    {ProcessCommandArgumentType_String, "-c"},
 		    {ProcessCommandArgumentType_SourceInput, EmptyString},
 		    {ProcessCommandArgumentType_String, "-o"},
@@ -324,6 +334,13 @@ void moduleManagerInitialize(ModuleManager& manager)
 		    {ProcessCommandArgumentType_CakelispHeadersInclude, EmptyString},
 		    {ProcessCommandArgumentType_PrecompiledHeaderInclude, EmptyString},
 		    {ProcessCommandArgumentType_String, "-fPIC"}};
+
+		if (manager.environment.buildComptimeDebugSymbols)
+		{
+			std::vector<ProcessCommandArgument> gccDebug = {
+			    {ProcessCommandArgumentType_String, "-g"}};
+			PushBackAll(manager.environment.compileTimeBuildCommand.arguments, gccDebug);
+		}
 
 		manager.environment.compileTimeLinkCommand.fileToExecute = defaultCompilerLinker;
 		manager.environment.compileTimeLinkCommand.arguments = {
