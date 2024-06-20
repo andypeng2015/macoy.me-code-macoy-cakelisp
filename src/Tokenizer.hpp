@@ -54,4 +54,6 @@ extern CAKELISP_API int g_totalLinesTokenized;
 
 // Unused in Cakelisp, but some external macros use it, so we need to instantiate it because
 // std::vector isn't instantiated by comptime modules.
+#ifndef WINDOWS
 template void std::vector<Token>::clear();
+#endif
