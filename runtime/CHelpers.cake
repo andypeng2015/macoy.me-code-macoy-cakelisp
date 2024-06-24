@@ -159,6 +159,26 @@
   (addLangTokenOutput (field output header) StringOutMod_EndStatement (addr signature-token))
   (return true))
 
+(defgenerator dynamic-module-api ()
+  (when (field environment isMsvcCompiler)
+    (addStringOutput (field output header) #"##ifdef WINDOWS
+#ifdef MODULE_EXPORTING
+#define MODULE_API __declspec(dllexport)
+#else
+#define MODULE_API __declspec(dllimport)
+#endif
+#else
+#define MODULE_API
+#endif#"#
+                     StringOutMod_NewlineAfter (addr (at startTokenIndex tokens))))
+  (return true))
+
+(defgenerator dynamic-export ()
+  (when (field environment isMsvcCompiler)
+    (addStringOutput (field output header) "MODULE_API"
+                     StringOutMod_SpaceAfter (addr (at startTokenIndex tokens))))
+  (return true))
+
 ;; Creates struct/class forward declarations in header files.
 ;; Example usage:
 ;; (forward-declare (namespace Ogre (class item) (struct my-struct)))
