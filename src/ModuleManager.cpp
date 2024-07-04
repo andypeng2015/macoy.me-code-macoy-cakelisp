@@ -230,6 +230,7 @@ void moduleManagerInitialize(ModuleManager& manager)
 		// manager.environment.comptimeUsePrecompiledHeaders = true;
 
 		const char* defaultCompilerLinker = "clang";
+		const char* defaultCompilerLinkerC = "clang";
 
 		manager.environment.compileTimeBuildCommand.fileToExecute = defaultCompilerLinker;
 		manager.environment.compileTimeBuildCommand.arguments = {
