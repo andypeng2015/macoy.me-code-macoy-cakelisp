@@ -7,7 +7,11 @@
 (comptime-cond
  ('Unix
   (c-preprocessor-define __USE_XOPEN_EXTENDED) ;; for realpath to return (addr char), strdup
-  (c-import "<stdlib.h>" "<libgen.h>" "<string.h>"))
+  (c-import "<stdlib.h>" "<libgen.h>" "<string.h>")
+  (declare-extern-function realpath
+      (path (addr (const char))
+       resolved_path (addr char)
+       &return (addr char))))
  ('Windows
   (c-preprocessor-define WIN32_LEAN_AND_MEAN)
   (c-import "<windows.h>" "<stdlib.h>"))
