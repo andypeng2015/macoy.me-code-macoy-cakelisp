@@ -284,6 +284,27 @@
           (token-splice on-failure-block)))))
   (return true))
 
+(defun copy-file
+    (from (addr (const char))
+     to (addr (const char))
+     &return bool)
+  (if-open-file-scoped from "rb" in-file
+    (scope
+     (if-open-file-scoped to "wb" out-file
+       (scope
+        (var buffer (array 4096 char) (array 0))
+        (while 1
+          (var num-read size_t (fread buffer 1 (sizeof buffer) in-file))
+          (unless num-read
+            (break))
+          (unless (= num-read (fwrite buffer 1 num-read out-file))
+            (return false))))
+       (scope
+        (return false))))
+    (scope
+     (return false)))
+  (return true))
+
 (comptime-cond
  ('Unix
   (c-import "<dirent.h>" "<errno.h>" "<sys/stat.h>" "<assert.h>")))
