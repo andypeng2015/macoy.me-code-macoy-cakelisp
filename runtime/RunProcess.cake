@@ -4,6 +4,13 @@
         "CHelpers.cake")
 
 (export-and-evaluate
+ ;; Fixes linker warning on Windows. We want to export if we are an executable, because otherwise
+ ;; our #include "RunProcess.hpp" will result in a __declspec(dllimport), which is what we would
+ ;; want if we are a DLL. An alternative would be creating a CAKELISP_NO_EXPORT which gets rid of
+ ;; the declspec entirely, since we don't know whether the importer of this module wants that
+ ;; function exposed. All we know is Cakelisp needed it exposed for the dynamic linking it does so
+ ;; comptime execution functions.
+ (c-preprocessor-define CAKELISP_EXPORTING)
  (add-cakelisp-src-as-search-dir)
  (c-import "RunProcess.hpp"
            "<string.h>" "<stdio.h>")
