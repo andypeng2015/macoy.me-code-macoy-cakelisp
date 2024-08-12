@@ -456,6 +456,31 @@
       ;; TODO: Make an iterative version?
       (each-entry-in-directory-call entry-full-path callback userdata)))))
 
+(comptime-cond
+ ('Windows
+  (declare-extern-function SetFileAttributesA
+      (filename (addr (const char))
+       fileAttributes int
+       &return bool))
+  (c-preprocessor-define FILE_ATTRIBUTE_READONLY 0x1)
+  (c-preprocessor-define FILE_ATTRIBUTE_NORMAL 0x80)))
+
+(defun set-file-read-only
+    (filename (addr (const char))
+     is-read-only bool
+     &return bool)
+  (comptime-cond
+   ('Windows
+    (var attributes int (? is-read-only
+                           FILE_ATTRIBUTE_READONLY
+                           FILE_ATTRIBUTE_NORMAL))
+    (return (SetFileAttributesA filename attributes)))
+   ('Unix
+    (var attributes int (? is-read-only
+                           (bit-or S_IRUSR S_IRGRP S_IROTH)
+                           (bit-or S_IRUSR S_IWUSR S_IRGRP S_IWGRP S_IROTH S_IWOTH)))
+    (return (!= -1 (chmod filename attributes))))))
+
 (ignore ;; For reference
  (defun-local test--load-save ()
    (scope
