@@ -14,7 +14,7 @@
        &return (addr char))))
  ('Windows
   (c-preprocessor-define WIN32_LEAN_AND_MEAN)
-  (c-import "<windows.h>" "<stdlib.h>"))
+  (c-import "<windows.h>" "<stdlib.h>" "<fileapi.h>"))
  (true
   ;; If you're hitting this, you may need to port this over to whatever new platform you are on
   (comptime-error
@@ -456,14 +456,15 @@
       ;; TODO: Make an iterative version?
       (each-entry-in-directory-call entry-full-path callback userdata)))))
 
-(comptime-cond
- ('Windows
-  (declare-extern-function SetFileAttributesA
-      (filename (addr (const char))
-       fileAttributes int
-       &return bool))
-  (c-preprocessor-define FILE_ATTRIBUTE_READONLY 0x1)
-  (c-preprocessor-define FILE_ATTRIBUTE_NORMAL 0x80)))
+;; Can't get this compiling without warnings
+;; (comptime-cond
+;;  ('Windows
+;;   (declare-extern-function SetFileAttributesA
+;;       (filename (addr (const char))
+;;        fileAttributes DWORD
+;;        &return BOOL))
+;;   (c-preprocessor-define FILE_ATTRIBUTE_READONLY 0x1)
+;;   (c-preprocessor-define FILE_ATTRIBUTE_NORMAL 0x80)))
 
 (defun set-file-read-only
     (filename (addr (const char))
