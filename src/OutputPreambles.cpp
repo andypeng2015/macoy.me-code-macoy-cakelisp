@@ -42,8 +42,9 @@ void makeCompileTimeHeaderFooter(GeneratorOutput& headerOut, GeneratorOutput& fo
 	}
 
 	// Don't instantiate these common class templates. Shrinks objects and saves time.
-	addStringOutput(headerOut.source, "extern template class std::vector<Token>;",
-	                StringOutMod_NewlineAfter, blameToken);
+	// Not sure why this doesn't work with e.g. profiling-auto-instrument...
+	// addStringOutput(headerOut.source, "extern template class std::vector<Token>;",
+	//                 StringOutMod_NewlineAfter, blameToken);
 	addStringOutput(headerOut.source, "extern template class std::vector<std::string>;",
 	                StringOutMod_NewlineAfter, blameToken);
 	addStringOutput(headerOut.source,
