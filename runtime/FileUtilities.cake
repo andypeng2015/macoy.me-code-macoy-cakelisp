@@ -330,7 +330,7 @@
     (comptime-error "Need to be able to make directories on this platform")))
   (return true))
 
-(defstruct entry-details
+(defstruct file-entry-details
   path (addr char)
   entry-name (addr (const char))
   size size_t
@@ -349,7 +349,7 @@
       (var (token-splice os-directory-variable) (addr DIR)
         (opendir (token-splice start-directory-name)))
       (defer (closedir (token-splice os-directory-variable)))
-      (var (token-splice os-agnostic-entry-variable) entry-details (array 0))
+      (var (token-splice os-agnostic-entry-variable) file-entry-details (array 0))
       (if (token-splice os-directory-variable)
           (scope
            (var (token-splice entry-full-path-variable) (array 2048 char) (array 0))
@@ -397,7 +397,7 @@
        (var find-handle HANDLE
          (FindFirstFile search-directory-path (addr (token-splice os-directory-variable))))
        (defer (FindClose find-handle))
-       (var (token-splice os-agnostic-entry-variable) entry-details (array 0))
+       (var (token-splice os-agnostic-entry-variable) file-entry-details (array 0))
        (if (!= find-handle INVALID_HANDLE_VALUE)
            (scope
             (var (token-splice entry-full-path-variable) (array 2048 char) (array 0))
@@ -439,7 +439,7 @@
     (return true))))
 
 (def-function-signature-global each-entry-in-directory-callback
-    (entry (addr entry-details)
+    (entry (addr file-entry-details)
      entry-was-detailed-successfully bool
      userdata (addr void)))
 (defun each-entry-in-directory-call (start-directory-name (addr (const char))
