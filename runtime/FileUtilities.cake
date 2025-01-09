@@ -209,9 +209,8 @@
      &return bool)
   (if-open-file-scoped filename "rb" in-file
     (scope
-     (var result int (fread buffer 1 max-buffer-size in-file))
-     (set (deref result-size) result)
-     (return (and (> result 0) (<= result max-buffer-size))))
+     (var result (addr char) (read-file-into-buffer-ex in-file buffer max-buffer-size result-size))
+     (return (!= result null)))
     (scope
      (return false))))
 
