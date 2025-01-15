@@ -333,6 +333,7 @@
   path (addr char)
   entry-name (addr (const char))
   size size_t
+  modified-time-ms (long (long int))
   is-directory bool ;; TODO: Use flags to save space
   can-read bool)
 
@@ -375,7 +376,10 @@
                entry-name (path (token-splice os-entry-variable) > d_name)
                is-directory (S_ISDIR (field entry-stat-details st_mode))
                size (field entry-stat-details st_size)
-               can-read (bit-and (field entry-stat-details st_mode) S_IROTH))
+               can-read (bit-and (field entry-stat-details st_mode) S_IROTH)
+               modified-time-ms (* (field entry-stat-details st_mtime)
+                                   ;; seconds to milliseconds
+                                   1000))
              (token-splice body)))
           (token-splice on-error)))
     (return true)))
@@ -427,8 +431,11 @@
                   entry-name (field (token-splice os-directory-variable) cFileName)
                   is-directory is-directory
                   size (type-cast (field file-size QuadPart) size_t)
-                  ;; Probably not correct.
-                  can-read true)
+                  can-read true ;; <-- Probably not correct
+                  modified-time-ms (/ (bit-or (bit-shift-<< (field (token-splice os-directory-variable) ftLastWriteTime dwHighDateTime) 32)
+                                              (field (token-splice os-directory-variable) ftLastWriteTime dwLowDateTime))
+                                      ;; 100 nanoseconds to milliseconds
+                                      10000LL))
                 (token-splice body))
 
               (unless (FindNextFile find-handle (addr (token-splice os-directory-variable)))
