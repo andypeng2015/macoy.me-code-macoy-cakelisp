@@ -400,6 +400,53 @@
       (array (token-splice-array strings))))
   (return true))
 
+(defgenerator def-flags-enum
+    (name-token (ref symbol)
+     &rest body (index symbol))
+
+  (addStringOutput (path output . header) "typedef"
+                   StringOutMod_SpaceAfter
+                   (addr name-token))
+
+  (addStringOutput (path output . header) "enum"
+                   StringOutMod_SpaceAfter
+                   (addr name-token))
+
+  (addStringOutput (path output . header) (field name-token contents)
+                   StringOutMod_ConvertTypeName
+                   (addr name-token))
+
+  (addLangTokenOutput (field output header) StringOutMod_OpenBlock (addr name-token))
+
+  (var end-invocation-index int (FindCloseParenTokenIndex tokens startTokenIndex))
+  (var current-index int body)
+  (var print-token Token)
+  (var shift int 0)
+  (while (< current-index end-invocation-index)
+    (var current-token (ref (const Token)) (at current-index tokens))
+    (addStringOutput (path output . header) (field current-token contents)
+                     StringOutMod_ConvertTypeName
+                     (addr current-token))
+    (addStringOutput (field output header) "=" StringOutMod_SpaceAfter (addr current-token))
+    (token-contents-snprintf print-token "1 << %d" shift)
+    (addStringOutput (field output header) (field print-token contents)
+                     StringOutMod_None (addr current-token))
+    (addLangTokenOutput (field output header)
+                        StringOutMod_ListSeparator (addr current-token))
+    (addLangTokenOutput (field output header)
+                        StringOutMod_NewlineAfter (addr current-token))
+    (incr shift)
+    (incr current-index))
+
+  (addLangTokenOutput (field output header) StringOutMod_CloseBlock (addr name-token))
+
+  (addStringOutput (path output . header) (field name-token contents)
+                   StringOutMod_ConvertTypeName
+                   (addr name-token))
+
+  (addLangTokenOutput (field output header) StringOutMod_EndStatement (addr name-token))
+  (return true))
+
 ;; Declare a variable which can be accessed globally, but is not exposed in the header.
 (defgenerator var-hidden-global (name symbol
                                  ;; global-type-index (index array)
