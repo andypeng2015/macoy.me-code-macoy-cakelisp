@@ -432,8 +432,9 @@
                   is-directory is-directory
                   size (type-cast (field file-size QuadPart) size_t)
                   can-read true ;; <-- Probably not correct
-                  modified-time-ms (/ (bit-or (bit-shift-<< (field (token-splice os-directory-variable) ftLastWriteTime dwHighDateTime) 32)
-                                              (field (token-splice os-directory-variable) ftLastWriteTime dwLowDateTime))
+                  modified-time-ms (/ (bit-or (bit-shift-<<
+                                               (type-cast (field (token-splice os-directory-variable) ftLastWriteTime dwHighDateTime) (long (long int))) 32)
+                                              (type-cast (field (token-splice os-directory-variable) ftLastWriteTime dwLowDateTime) (long (long int))))
                                       ;; 100 nanoseconds to milliseconds
                                       10000LL))
                 (token-splice body))
