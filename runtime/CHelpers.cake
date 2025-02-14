@@ -36,6 +36,19 @@
      (array Expression null string-B)))
   (return (c-statement-out statement)))
 
+;; Input: (static-string-then-length "Example")
+;; Output: "Example" 7
+(defmacro static-string-then-length
+    (static-string string)
+  (var length Token (deref static-string))
+  (token-contents-snprintf
+   length "%d"
+   (type-cast (call-on length (path static-string > contents)) int))
+  (set (field length type) TokenType_Symbol)
+  (tokenize-push output
+    (token-splice static-string) (token-splice-addr length))
+  (return true))
+
 ;; e.g. (negate 1) outputs (-1)
 (defgenerator negate (to-negate (arg-index any))
   (var negate-statement (const (array CStatementOperation))
