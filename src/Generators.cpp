@@ -2194,6 +2194,151 @@ bool IfGenerator(EvaluatorEnvironment& environment, const EvaluatorContext& cont
 	return true;
 }
 
+bool SwitchGenerator(EvaluatorEnvironment& environment, const EvaluatorContext& context,
+										 const std::vector<Token>& tokens, int startTokenIndex, GeneratorOutput& output)
+{
+	if (!ExpectEvaluatorScope("switch", tokens[startTokenIndex], context, EvaluatorScope_Body))
+		return false;
+
+	int endInvocationIndex = FindCloseParenTokenIndex(tokens, startTokenIndex);
+	if (endInvocationIndex == -1)
+		return false;
+
+	int exprIndex = getExpectedArgument("expected switch expression", tokens, startTokenIndex, 1, endInvocationIndex);
+	if (exprIndex == -1)
+		return false;
+
+	addStringOutput(output.source, "switch", StringOutMod_SpaceAfter, &tokens[startTokenIndex]);
+
+	// Process switch expression
+	{
+	  addLangTokenOutput(output.source, StringOutMod_OpenParen, &tokens[exprIndex]);
+	  EvaluatorContext exprContext = context;
+	  exprContext.scope = EvaluatorScope_ExpressionsOnly;
+	  if (EvaluateGenerate_Recursive(environment, exprContext, tokens, exprIndex, output) != 0)
+			return false;
+	  addLangTokenOutput(output.source, StringOutMod_CloseParen, &tokens[exprIndex]);
+	}
+
+	// Open switch block
+	addLangTokenOutput(output.source, StringOutMod_OpenScopeBlock, &tokens[startTokenIndex]);
+
+	int currentCaseClauseIndex = getNextArgument(tokens, exprIndex, endInvocationIndex);
+	while (currentCaseClauseIndex < endInvocationIndex)
+		{
+			if (tokens[currentCaseClauseIndex].type != TokenType_OpenParen)
+				{
+					ErrorAtToken(tokens[currentCaseClauseIndex], "expected case clause starting with '('");
+					return false;
+				}
+
+			int clauseEndIndex = FindCloseParenTokenIndex(tokens, currentCaseClauseIndex);
+			if (clauseEndIndex == -1)
+				{
+					ErrorAtToken(tokens[currentCaseClauseIndex], "unclosed case clause");
+					return false;
+				}
+
+			int clauseContentStart = currentCaseClauseIndex + 1;
+			if (clauseContentStart >= static_cast<int>(tokens.size()) || clauseContentStart >= clauseEndIndex)
+				{
+					ErrorAtToken(tokens[currentCaseClauseIndex], "empty case clause");
+					return false;
+				}
+
+			const Token& clauseTypeToken = tokens[clauseContentStart];
+			if (clauseTypeToken.contents == "case")
+				{
+					int caseArgIndex = clauseContentStart;
+
+					int exprArgIndex = getExpectedArgument("expected case expression", tokens, caseArgIndex, 0, clauseEndIndex);
+					if (exprArgIndex == -1)
+						return false;
+
+					addStringOutput(output.source, "case", StringOutMod_SpaceAfter, &clauseTypeToken);
+
+					EvaluatorContext caseExprContext = context;
+					caseExprContext.scope = EvaluatorScope_ExpressionsOnly;
+					if (EvaluateGenerate_Recursive(environment, caseExprContext, tokens, exprArgIndex, output) != 0)
+						return false;
+
+					addStringOutput(output.source, ":", StringOutMod_NewlineAfter, &tokens[exprArgIndex]);
+
+					// Process all remaining tokens in the case clause as body statements
+					int bodyIndex = getNextArgument(tokens, exprArgIndex, clauseEndIndex);
+					while (bodyIndex != -1 && bodyIndex < clauseEndIndex)
+						{
+							int scopedBodyIndex = blockAbsorbScope(tokens, bodyIndex);
+
+							EvaluatorContext bodyContext = context;
+							bodyContext.scope = EvaluatorScope_Body;
+
+							if (scopedBodyIndex != bodyIndex)
+								{
+									addLangTokenOutput(output.source, StringOutMod_OpenScopeBlock, &tokens[scopedBodyIndex]);
+									int numErrors = EvaluateGenerateAll_Recursive(environment, bodyContext, tokens, scopedBodyIndex, output);
+									if (numErrors)
+										return false;
+									addLangTokenOutput(output.source, StringOutMod_CloseScopeBlock, &tokens[scopedBodyIndex + 1]);
+								}
+							else
+								{
+									int numErrors = EvaluateGenerate_Recursive(environment, bodyContext, tokens, bodyIndex, output);
+									if (numErrors)
+										return false;
+									addLangTokenOutput(output.source, StringOutMod_None, &tokens[bodyIndex]);
+								}
+
+							bodyIndex = getNextArgument(tokens, bodyIndex, clauseEndIndex);
+						}
+				}
+			else if (clauseTypeToken.contents == "default")
+				{
+					addStringOutput(output.source, "default:", StringOutMod_NewlineAfter, &clauseTypeToken);
+
+					// Process all remaining tokens in the default clause as body statements
+					int bodyIndex = getNextArgument(tokens, clauseContentStart, clauseEndIndex);
+					while (bodyIndex != -1 && bodyIndex < clauseEndIndex)
+						{
+							int scopedBodyIndex = blockAbsorbScope(tokens, bodyIndex);
+
+							EvaluatorContext bodyContext = context;
+							bodyContext.scope = EvaluatorScope_Body;
+
+							if (scopedBodyIndex != bodyIndex)
+								{
+									addLangTokenOutput(output.source, StringOutMod_OpenScopeBlock, &tokens[scopedBodyIndex]);
+									int numErrors = EvaluateGenerateAll_Recursive(environment, bodyContext, tokens, scopedBodyIndex, output);
+									if (numErrors)
+										return false;
+									addLangTokenOutput(output.source, StringOutMod_CloseScopeBlock, &tokens[scopedBodyIndex + 1]);
+								}
+							else
+								{
+									int numErrors = EvaluateGenerate_Recursive(environment, bodyContext, tokens, bodyIndex, output);
+									if (numErrors)
+										return false;
+									addLangTokenOutput(output.source, StringOutMod_None, &tokens[bodyIndex]);
+								}
+
+							bodyIndex = getNextArgument(tokens, bodyIndex, clauseEndIndex);
+						}
+				}
+			else
+				{
+					ErrorAtToken(clauseTypeToken, "expected 'case' or 'default' in switch clause");
+					return false;
+				}
+
+			currentCaseClauseIndex = getNextArgument(tokens, clauseEndIndex, endInvocationIndex);
+		}
+
+	// Close switch block
+	addLangTokenOutput(output.source, StringOutMod_CloseScopeBlock, &tokens[startTokenIndex]);
+
+	return true;
+}
+
 bool ConditionGenerator(EvaluatorEnvironment& environment, const EvaluatorContext& context,
                         const std::vector<Token>& tokens, int startTokenIndex,
                         GeneratorOutput& output)
@@ -3256,6 +3401,7 @@ void importFundamentalGenerators(EvaluatorEnvironment& environment)
 
 	environment.generators["if"] = IfGenerator;
 	environment.generators["cond"] = ConditionGenerator;
+	environment.generators["switch"] = SwitchGenerator;
 
 	environment.generators["c-preprocessor-define"] = CPreprocessorDefineGenerator;
 	environment.generators["c-preprocessor-define-global"] = CPreprocessorDefineGenerator;
