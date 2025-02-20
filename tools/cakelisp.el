@@ -62,6 +62,9 @@
 
     (put 'if-open-file-scoped 'lisp-indent-function 3)
 
+    (put 'switch 'lisp-indent-function 1)
+    (put 'match 'lisp-indent-function 1)
+
     ;; Keywords
     ;; "(def[a-zA-Z0-9-]*" all define keywords
 
@@ -83,7 +86,7 @@
                                    1 font-lock-keyword-face)))
 
     ;; Control flow
-    (font-lock-add-keywords nil '(("(\\(break\\|cond\\|continue\\|for-in\\|if\\|return\\|unless\\|when\\|while\\)[ )\n]"
+    (font-lock-add-keywords nil '(("(\\(break\\|cond\\|switch\\|match\\|continue\\|for-in\\|if\\|return\\|unless\\|when\\|while\\)[ )\n]"
                                    1 font-lock-keyword-face)))
 
     (font-lock-add-keywords nil '(("\\(var\\|var-static\\|var-global\\|var-cast-to\\) \\([a-z0-9A-Z-]*\\)"
