@@ -48,6 +48,8 @@ enum StringOutputModifierFlags
 	// so the writer needs to peel back all scopes
 	StringOutMod_ScopeContinueBreakableEnter = 1 << 19,
 	StringOutMod_ScopeContinueBreakableExit = 1 << 20,
+	// This modifier should be added before any generated continue or break statement so that defer
+	// resolves before the statement.
 	StringOutMod_ScopeContinueOrBreak = 1 << 21,
 	StringOutMod_ScopeExitAll = 1 << 22,
 

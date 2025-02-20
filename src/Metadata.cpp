@@ -284,6 +284,15 @@ GeneratorMetadata g_generatorMetadata[] = {
     {
         "cond",
     },
+    {"switch", GeneratorCategory_ControlFlow, LanguageRequirement_C,
+     (EvaluationTime_CompileTime | EvaluationTime_Runtime), 2, MaxArgumentsUnlimited,
+     "C-style switch statement. Fall-through is implicit, so use (break) if you don't want "
+     "subsequent case blocks to be evaluated. Use (match) if you do not want fallthrough and don't "
+     "wan't to write (break). Use true for default case."},
+    {"match", GeneratorCategory_ControlFlow, LanguageRequirement_C,
+     (EvaluationTime_CompileTime | EvaluationTime_Runtime), 2, MaxArgumentsUnlimited,
+     "C-style switch statement with breaks added in every case (i.e., switch with no fallthrough). "
+     "Use switch and (break) if you need fallthrough. Use true for default case."},
     {
         "break",
     },

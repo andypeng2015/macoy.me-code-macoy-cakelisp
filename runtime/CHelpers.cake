@@ -441,7 +441,10 @@
                      StringOutMod_ConvertTypeName
                      (addr current-token))
     (addStringOutput (field output header) "=" StringOutMod_SpaceAfter (addr current-token))
-    (token-contents-snprintf print-token "1 << %d" shift)
+    ;; I hope the user is anticipating this and uses the correct size storage variables...
+    (if (> shift 31)
+        (token-contents-snprintf print-token "1ULL << %d" shift)
+        (token-contents-snprintf print-token "1 << %d" shift))
     (addStringOutput (field output header) (field print-token contents)
                      StringOutMod_None (addr current-token))
     (addLangTokenOutput (field output header)
