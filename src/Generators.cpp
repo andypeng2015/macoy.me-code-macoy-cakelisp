@@ -2020,13 +2020,39 @@ bool DefStructGenerator(EvaluatorEnvironment& environment, const EvaluatorContex
 	if (nameIndex == -1 || !ExpectTokenType("defstruct", tokens[nameIndex], TokenType_Symbol))
 		return false;
 
-	// Structs defined in body scope are automatically local
-	bool isGlobal = context.scope == EvaluatorScope_Module &&
-	                tokens[startTokenIndex + 1].contents.compare("defstruct") == 0;
+	bool isGlobal = false;
+	bool isPacked = false;
+	const int defstructLength = 9;
+	const int defstructLocalLength = 15;
+	const int defstructPackedLength = 16;
+	const int defstructPackedLocalLength = 22;
+	if (tokens[startTokenIndex + 1].contents.size() == defstructLength)
+	{
+		// Structs defined in body scope are automatically local, and vice versa
+		isGlobal = context.scope == EvaluatorScope_Module;
+	}
+	else if (tokens[startTokenIndex + 1].contents.size() == defstructLocalLength)
+	{
+		isGlobal = false;
+	}
+	else if (tokens[startTokenIndex + 1].contents.size() == defstructPackedLength)
+	{
+		isPacked = true;
+		isGlobal = context.scope == EvaluatorScope_Module;
+	}
+	else if (tokens[startTokenIndex + 1].contents.size() == defstructPackedLocalLength)
+	{
+		isPacked = true;
+		isGlobal = false;
+	}
 
 	std::vector<StringOutput>& outputDest = isGlobal ? output.header : output.source;
 
 	addStringOutput(outputDest, "typedef struct", StringOutMod_SpaceAfter, &tokens[startTokenIndex]);
+
+	if (isPacked)
+		addStringOutput(outputDest, "__attribute__((packed))", StringOutMod_SpaceAfter,
+		                &tokens[startTokenIndex]);
 
 	addStringOutput(outputDest, tokens[nameIndex].contents, StringOutMod_ConvertTypeName,
 	                &tokens[nameIndex]);
@@ -3414,6 +3440,8 @@ void importFundamentalGenerators(EvaluatorEnvironment& environment)
 
 	environment.generators["defstruct"] = DefStructGenerator;
 	environment.generators["defstruct-local"] = DefStructGenerator;
+	environment.generators["defstruct-packed"] = DefStructGenerator;
+	environment.generators["defstruct-packed-local"] = DefStructGenerator;
 
 	environment.generators["var"] = VariableDeclarationGenerator;
 	environment.generators["var-global"] = VariableDeclarationGenerator;

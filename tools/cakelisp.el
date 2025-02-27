@@ -18,6 +18,8 @@
 
     (put 'defstruct-local 'lisp-indent-function 1)
     (put 'defstruct 'lisp-indent-function 1)
+    (put 'defstruct-packed-local 'lisp-indent-function 1)
+    (put 'defstruct-packed 'lisp-indent-function 1)
 
     (put 'var 'lisp-indent-function 2)
     (put 'var-static 'lisp-indent-function 2)
@@ -71,7 +73,7 @@
     (font-lock-add-keywords nil '(("\\(defun\\|defun-local\\|defun-nodecl\\|defmacro\\|defgenerator\\|defun-comptime\\) \\([a-z0-9A-Z-]*\\)"
                                    2 font-lock-function-name-face)))
 
-    (font-lock-add-keywords nil '(("\\(defstruct\\|defstruct-local\\|defstruct-local\\|defenum\\|defenum-local\\|def-function-signature\\|def-function-signature-global\\|def-type-alias\\|def-type-alias-global\\) \\([a-z0-9A-Z-]*\\)"
+    (font-lock-add-keywords nil '(("\\(defstruct\\|defstruct-local\\|defstruct-packed\\|defstruct-packed-local\\|defenum\\|defenum-local\\|def-function-signature\\|def-function-signature-global\\|def-type-alias\\|def-type-alias-global\\) \\([a-z0-9A-Z-]*\\)"
                                    2 font-lock-type-face)))
 
     ;; Configuration, build stuff, etc.

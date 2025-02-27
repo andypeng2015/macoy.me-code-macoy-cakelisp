@@ -92,6 +92,8 @@
 --_mtable-regex-cakelisp=invocation/defun-local ([a-zA-Z][a-zA-Z0-9\-]+)/\1/f/
 --_mtable-regex-cakelisp=invocation/defstruct ([a-zA-Z][a-zA-Z0-9\-]+)/\1/s/
 --_mtable-regex-cakelisp=invocation/defstruct-local ([a-zA-Z][a-zA-Z0-9\-]+)/\1/s/
+--_mtable-regex-cakelisp=invocation/defstruct-packed ([a-zA-Z][a-zA-Z0-9\-]+)/\1/s/
+--_mtable-regex-cakelisp=invocation/defstruct-packed-local ([a-zA-Z][a-zA-Z0-9\-]+)/\1/s/
 
 # Cannot work without counting parens
 # --_mtable-regex-cakelisp=invocation/defstruct ([a-zA-Z][a-zA-Z0-9\-]+)/\1/s/{scope=push}{tenter=struct}

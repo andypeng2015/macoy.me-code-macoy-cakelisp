@@ -368,12 +368,22 @@ GeneratorMetadata g_generatorMetadata[] = {
     {
         "defmacro",
     },
-    {
-        "defstruct",
-    },
-    {
-        "defstruct-local",
-    },
+    {"defstruct", GeneratorCategory_Definitions, LanguageRequirement_C,
+     (EvaluationTime_CompileTime | EvaluationTime_Runtime), 1, MaxArgumentsUnlimited,
+     "Define a structured data layout."},
+    {"defstruct-local", GeneratorCategory_Definitions, LanguageRequirement_C,
+     (EvaluationTime_CompileTime | EvaluationTime_Runtime), 1, MaxArgumentsUnlimited,
+     "Define a structured data layout local to the current module."},
+    {"defstruct-packed", GeneratorCategory_Definitions, LanguageRequirement_C,
+     (EvaluationTime_CompileTime | EvaluationTime_Runtime), 1, MaxArgumentsUnlimited,
+     "Define a structured data layout. Packed indicates the structure's data members will be laid "
+     "out one "
+     "after another in memory without any additional padding added."},
+    {"defstruct-packed-local", GeneratorCategory_Definitions, LanguageRequirement_C,
+     (EvaluationTime_CompileTime | EvaluationTime_Runtime), 1, MaxArgumentsUnlimited,
+     "Define a structured data layout local to the current module. Packed indicates the "
+     "structure's data members will be laid out one after another in memory without any additional "
+     "padding added."},
     {
         "def-function-signature",
     },
