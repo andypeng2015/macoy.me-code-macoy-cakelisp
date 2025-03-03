@@ -2048,9 +2048,13 @@ bool DefStructGenerator(EvaluatorEnvironment& environment, const EvaluatorContex
 
 	std::vector<StringOutput>& outputDest = isGlobal ? output.header : output.source;
 
+	if (isPacked && environment.isMsvcCompiler)
+		addStringOutput(outputDest, "#pragma pack(push, 1)", StringOutMod_NewlineAfter,
+		                &tokens[startTokenIndex]);
+
 	addStringOutput(outputDest, "typedef struct", StringOutMod_SpaceAfter, &tokens[startTokenIndex]);
 
-	if (isPacked)
+	if (isPacked && !environment.isMsvcCompiler)
 		addStringOutput(outputDest, "__attribute__((packed))", StringOutMod_SpaceAfter,
 		                &tokens[startTokenIndex]);
 
@@ -2127,6 +2131,10 @@ bool DefStructGenerator(EvaluatorEnvironment& environment, const EvaluatorContex
 	addStringOutput(outputDest, tokens[nameIndex].contents, StringOutMod_ConvertTypeName,
 	                &tokens[nameIndex]);
 	addLangTokenOutput(outputDest, StringOutMod_EndStatement, &tokens[endInvocationIndex]);
+
+	if (isPacked && environment.isMsvcCompiler)
+		addStringOutput(outputDest, "#pragma pack(pop)", StringOutMod_NewlineAfter,
+		                &tokens[startTokenIndex]);
 
 	return true;
 }
