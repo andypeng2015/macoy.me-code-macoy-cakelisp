@@ -890,6 +890,7 @@ struct BuildObject
 
 	// Only used for include scanning
 	std::vector<std::string> headerSearchDirectories;
+	bool searchInBuildOutputDirectory;
 };
 
 void buildObjectsFree(std::vector<BuildObject*>& objects)
@@ -920,6 +921,8 @@ void copyModuleBuildOptionsToBuildObject(Module* module, ProcessCommand* buildCo
 	{
 		PushBackAll(object->additionalOptions, module->additionalCppOnlyBuildOptions);
 	}
+
+	object->searchInBuildOutputDirectory = module->searchInBuildOutputDirectory;
 }
 
 // Copy cachedOutputExecutable to finalOutputNameOut, adding executable permissions
@@ -1245,23 +1248,34 @@ bool moduleManagerBuild(ModuleManager& manager, std::vector<BuildObject*>& build
 	for (BuildObject* object : buildObjects)
 	{
 		std::vector<const char*> searchDirArgs;
+		int numDefaultDirs = object->searchInBuildOutputDirectory ? 1 : 0;
 		searchDirArgs.reserve(object->includesSearchDirs.size() +
-		                      buildOptions.cSearchDirectories->size());
+		                      buildOptions.cSearchDirectories->size() + numDefaultDirs);
 		for (const std::string& searchDirArg : object->includesSearchDirs)
 		{
 			searchDirArgs.push_back(searchDirArg.c_str());
 		}
 
 		// This code sucks
-		std::vector<std::string> globalSearchDirArgs;
-		globalSearchDirArgs.reserve(buildOptions.cSearchDirectories->size());
+		std::vector<std::string> searchDirArgStorage;
+		searchDirArgStorage.reserve(buildOptions.cSearchDirectories->size() + numDefaultDirs);
 		for (const std::string& searchDir : *buildOptions.cSearchDirectories)
 		{
 			char searchDirToArgument[MAX_PATH_LENGTH + 2];
 			makeIncludeArgument(searchDirToArgument, sizeof(searchDirToArgument),
 			                    searchDir.c_str());
-			globalSearchDirArgs.push_back(searchDirToArgument);
-			searchDirArgs.push_back(globalSearchDirArgs.back().c_str());
+			searchDirArgStorage.push_back(searchDirToArgument);
+			searchDirArgs.push_back(searchDirArgStorage.back().c_str());
+		}
+		// Also include output directory. This allows any file to include Cakelisp-generated header
+		// files without needing to add a search directory.
+		if (object->searchInBuildOutputDirectory)
+		{
+			char searchDirToArgument[MAX_PATH_LENGTH + 2];
+			makeIncludeArgument(searchDirToArgument, sizeof(searchDirToArgument),
+			                    manager.buildOutputDir.c_str());
+			searchDirArgStorage.push_back(searchDirToArgument);
+			searchDirArgs.push_back(searchDirArgStorage.back().c_str());
 		}
 
 		std::vector<const char*> additionalOptions;

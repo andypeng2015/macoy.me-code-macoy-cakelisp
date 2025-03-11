@@ -557,6 +557,18 @@ bool AddBuildConfigLabelGenerator(EvaluatorEnvironment& environment,
 	return AddStringOptionsGenerator(environment, context, tokens, startTokenIndex, output);
 }
 
+bool AddCSearchDirectoryBuildOutputGenerator(EvaluatorEnvironment& environment,
+                                             const EvaluatorContext& context,
+                                             const std::vector<Token>& tokens, int startTokenIndex,
+                                             GeneratorOutput& output)
+{
+	if (context.module)
+	{
+		context.module->searchInBuildOutputDirectory = true;
+	}
+	return true;
+}
+
 bool SkipBuildGenerator(EvaluatorEnvironment& environment, const EvaluatorContext& context,
                         const std::vector<Token>& tokens, int startTokenIndex,
                         GeneratorOutput& output)
@@ -3496,6 +3508,7 @@ void importFundamentalGenerators(EvaluatorEnvironment& environment)
 	environment.generators["add-build-options"] = AddStringOptionsGenerator;
 	environment.generators["add-cpp-build-options"] = AddStringOptionsGenerator;
 	environment.generators["add-build-options-global"] = AddStringOptionsGenerator;
+	environment.generators["add-c-search-directory-build-output"] = AddCSearchDirectoryBuildOutputGenerator;
 	environment.generators["add-c-search-directory-module"] = AddStringOptionsGenerator;
 	environment.generators["add-c-search-directory-global"] = AddStringOptionsGenerator;
 	environment.generators["add-cakelisp-search-directory"] = AddStringOptionsGenerator;

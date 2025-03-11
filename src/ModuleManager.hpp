@@ -80,6 +80,9 @@ struct Module
 	// because they are empty files) and for files only evaluated for their declarations (e.g. if
 	// the definitions are going to be provided via dynamic linking)
 	bool skipBuild;
+	// Add the build output directory as an include/C search directory at build time. This allows
+	// easy #including of any Cakelisp-generated header files.
+	bool searchInBuildOutputDirectory;
 
 	// These make sense to overload if you want a compile-time dependency
 	ProcessCommand compileTimeBuildCommand;

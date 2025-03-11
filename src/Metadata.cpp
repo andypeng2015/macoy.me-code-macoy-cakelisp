@@ -69,6 +69,12 @@ GeneratorMetadata g_generatorMetadata[] = {
     {
         "add-library-search-directory",
     },
+    {"add-c-search-directory-build-output", GeneratorCategory_Build, LanguageRequirement_Evaluated,
+     EvaluationTime_EvaluatedImmediately, 0, 0,
+     "Add the build output directory as a C include search directory for this module and its "
+     "dependents. This is equivalent to (add-c-search-directory-module "
+     "\"cakelisp_cache/Your-Build-Config-Labels\"), but without requiring you to know the build "
+     "config labels."},
     {
         "add-c-search-directory-module",
     },
