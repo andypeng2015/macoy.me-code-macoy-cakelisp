@@ -188,8 +188,14 @@ int main(int numArguments, char* arguments[])
 		}
 	}
 
+#ifdef PROFILE
+	Log("Waiting for profiler...\n");
+	ProfileWaitForConnection();
+#endif
+
 	if (waitForDebugger)
 	{
+		ProfileStart(waitFor, "Wait for debugger");
 #if defined(UNIX) || defined(MACOS)
 		// While there is *a* way, I didn't like what I was reading, so I'm not implementing it.
 		// Wait for debugger is mainly useful on Windows because Visual Studio is the best debugger,
@@ -206,6 +212,7 @@ int main(int numArguments, char* arguments[])
 			Sleep(100);
 #endif
 		Log("attached\n");
+		ProfileStop(waitFor);
 	}
 
 #ifdef WINDOWS
@@ -294,30 +301,37 @@ int main(int numArguments, char* arguments[])
 
 	for (const char* filename : filesToEvaluate)
 	{
+		ProfileStart(evaluateFile, "Command line add evaluate file");
+		ProfileSetText(evaluateFile, filename, strlen(filename));
 		if (!moduleManagerAddEvaluateFile(moduleManager, filename, /*moduleOut=*/nullptr))
 		{
 			moduleManagerDestroy(moduleManager);
 			return 1;
 		}
+		ProfileStop(evaluateFile);
 	}
 
 	if (logging.phases)
 		Log("\nEvaluated all files. Resolving references.\n");
 
+	ProfileStart(evaluateReferences, "Evaluate resolve references");
 	if (!moduleManagerEvaluateResolveReferences(moduleManager))
 	{
 		moduleManagerDestroy(moduleManager);
 		return 1;
 	}
+	ProfileStop(evaluateReferences);
 
 	if (logging.phases)
 		Log("\nReferences resolved.\n");
 
+	ProfileStart(writeOutput, "Write output");
 	if (!moduleManagerWriteGeneratedOutput(moduleManager))
 	{
 		moduleManagerDestroy(moduleManager);
 		return 1;
 	}
+	ProfileStop(writeOutput);
 
 	if (logging.phases)
 		Log("Successfully generated files\n");
@@ -340,22 +354,28 @@ int main(int numArguments, char* arguments[])
 	if (logging.phases)
 		Log("\nBuild:\n");
 
+	ProfileStart(buildLink, "Build and link");
 	std::vector<std::string> builtOutputs;
 	if (!moduleManagerBuildAndLink(moduleManager, builtOutputs))
 	{
 		moduleManagerDestroy(moduleManager);
 		return 1;
 	}
+	ProfileStop(buildLink);
 
 	if (executeOutput)
 	{
+		ProfileStart(executeWait, "Execute built outputs");
 		if (!moduleManagerExecuteBuiltOutputs(moduleManager, builtOutputs))
 		{
 			moduleManagerDestroy(moduleManager);
 			return 1;
 		}
+		ProfileStop(executeWait);
 	}
 
+	ProfileStart(shutdown, "Shut down");
 	moduleManagerDestroy(moduleManager);
+	ProfileStop(shutdown);
 	return 0;
 }

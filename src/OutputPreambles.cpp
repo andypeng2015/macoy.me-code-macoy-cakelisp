@@ -45,8 +45,8 @@ void makeCompileTimeHeaderFooter(GeneratorOutput& headerOut, GeneratorOutput& fo
 	// Not sure why this doesn't work with e.g. profiling-auto-instrument...
 	// addStringOutput(headerOut.source, "extern template class std::vector<Token>;",
 	//                 StringOutMod_NewlineAfter, blameToken);
-	addStringOutput(headerOut.source, "extern template class std::vector<std::string>;",
-	                StringOutMod_NewlineAfter, blameToken);
+	// addStringOutput(headerOut.source, "extern template class std::vector<std::string>;",
+	//                 StringOutMod_NewlineAfter, blameToken);
 	addStringOutput(headerOut.source,
 	                "extern template class std::vector<TokenizePushSpliceArgument>;",
 	                StringOutMod_NewlineAfter, blameToken);

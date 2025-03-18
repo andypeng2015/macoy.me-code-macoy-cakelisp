@@ -6,6 +6,24 @@
 #include <string.h>
 #include <stdint.h>
 
+#ifdef PROFILE
+#include "TracyC.h"
+#define ProfileStart(variableName, staticName) TracyCZoneN(variableName, staticName, 1)
+// For dynamic text
+#define ProfileSetText(variableName, text, textLength) TracyCZoneText(variableName, text, textLength)
+#define ProfileStop(variableName) TracyCZoneEnd(variableName)
+#define ProfileWaitForConnection() while (!TracyCIsConnected) {}
+#define ProfileAlloc(ptr, count) TracyCAlloc(ptr, count)
+#define ProfileFree(ptr) TracyCFree(ptr)
+#else
+#define ProfileStart(variableName, userName)
+#define ProfileSetText(variableName, text, textLength)
+#define ProfileStop(variableName)
+#define ProfileWaitForConnection()
+#define ProfileAlloc(ptr, count)
+#define ProfileFree(ptr)
+#endif
+
 #include "Exporting.hpp"
 
 #if defined(UNIX) || defined(MACOS)

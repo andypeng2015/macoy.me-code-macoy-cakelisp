@@ -859,6 +859,8 @@ bool cppFileNeedsBuild(EvaluatorEnvironment& environment, const char* sourceFile
                        HeaderModificationTimeTable& headerModifiedCache,
                        std::vector<std::string>& headerSearchDirectories)
 {
+	ProfileStart(timeNeedsBuild, "File needs build");
+	ProfileSetText(timeNeedsBuild, sourceFilename, strlen(sourceFilename));
 	CrcWithFlags commandCrc = {0};
 	bool commandEqualsCached = commandEqualsCachedCommand(cachedCommandCrcs, artifactFilename,
 	                                                      commandArguments, &commandCrc);
@@ -869,10 +871,12 @@ bool cppFileNeedsBuild(EvaluatorEnvironment& environment, const char* sourceFile
 	// changes if our include changed. We have to use the .o as the time reference that
 	// we've rebuilt
 	FileModifyTime mostRecentHeaderModTime = 0;
+	ProfileStart(timeHeaders, "File headers modified");
 	bool headersModified = AreIncludedHeadersModified_Recursive(
 	    headerSearchDirectories, sourceFilename,
 	    /*includedBy*/ nullptr, headerModifiedCache, environment.loadedHeaderCrcCache,
 	    environment.changedHeaderCrcCache, &mostRecentHeaderModTime);
+	ProfileStop(timeHeaders);
 
 	if (commandEqualsCached && canUseCache)
 	{
@@ -881,6 +885,7 @@ bool cppFileNeedsBuild(EvaluatorEnvironment& environment, const char* sourceFile
 		{
 			if (logging.buildProcess)
 				Logf("Skipping compiling %s (using cached object)\n", sourceFilename);
+			ProfileStop(timeNeedsBuild);
 			return false;
 		}
 		else
@@ -913,6 +918,7 @@ bool cppFileNeedsBuild(EvaluatorEnvironment& environment, const char* sourceFile
 	if (!commandEqualsCached)
 		newCommandCrcs[artifactFilename] = commandCrc;
 
+	ProfileStop(timeNeedsBuild);
 	return true;
 }
 

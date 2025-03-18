@@ -279,8 +279,11 @@ bool HandleInvocation_Recursive(EvaluatorEnvironment& environment, const Evaluat
 			std::vector<Token>* macroOutputTokensNoConst_CREATIONONLY = new std::vector<Token>();
 
 			// Have the macro generate some code for us!
+			ProfileStart(timeInvokeMacro, "Invoke macro");
+			ProfileSetText(timeInvokeMacro, invocationName.contents.c_str(), invocationName.contents.size());
 			macroSucceeded = invokedMacro(environment, context, tokens, invocationStartIndex,
 			                              *macroOutputTokensNoConst_CREATIONONLY);
+			ProfileStop(timeInvokeMacro);
 
 			// Make it const to save any temptation of modifying the list and breaking everything
 			macroOutputTokens = macroOutputTokensNoConst_CREATIONONLY;
@@ -1362,7 +1365,9 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 	}
 
 	// The result of the builds will go straight to our definitionsToBuild
+	ProfileStart(timeBuildWait, "Wait for comptime build");
 	waitForAllProcessesClosed(OnCompileProcessOutput);
+	ProfileStop(timeBuildWait);
 	currentNumProcessesSpawned = 0;
 
 	// Linking
@@ -1499,7 +1504,9 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 	}
 
 	// The result of the linking will go straight to our definitionsToBuild
+	ProfileStart(timeLinkWait, "Wait for comptime link");
 	waitForAllProcessesClosed(OnCompileProcessOutput);
+	ProfileStop(timeLinkWait);
 	currentNumProcessesSpawned = 0;
 
 	for (ComptimeBuildObject& buildObject : definitionsToBuild)
@@ -1523,7 +1530,10 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 		setSourceArtifactCrc(environment, buildObject.sourceOutputName.c_str(),
 		                     buildObject.dynamicLibraryPath.c_str());
 
+		ProfileStart(timeDynamicLoad, "Load libary");
+		ProfileSetText(timeDynamicLoad, buildObject.dynamicLibraryPath.c_str(), buildObject.dynamicLibraryPath.size());
 		DynamicLibHandle builtLib = loadDynamicLibrary(buildObject.dynamicLibraryPath.c_str());
+		ProfileStop(timeDynamicLoad);
 		if (!builtLib)
 		{
 			ErrorAtToken(*buildObject.definition->definitionInvocation,
@@ -1610,6 +1620,7 @@ int BuildExecuteCompileTimeFunctions(EvaluatorEnvironment& environment,
 // Returns true if progress was made resolving references (or finding new references)
 bool BuildEvaluateReferences(EvaluatorEnvironment& environment, int& numErrorsOut)
 {
+	ProfileStart(timeBuildEvaluate, "Build evaluate references");
 	// We must copy references in case environment.definitions is modified, which would invalidate
 	// iterators, but not references
 	std::vector<ObjectDefinition*> definitionsToCheck;
@@ -1828,6 +1839,7 @@ bool BuildEvaluateReferences(EvaluatorEnvironment& environment, int& numErrorsOu
 		    BuildExecuteCompileTimeFunctions(environment, definitionsToBuild, numErrorsOut);
 	}
 
+	ProfileStop(timeBuildEvaluate);
 	return numReferencesResolved > 0 || requireDependencyPropagation;
 }
 

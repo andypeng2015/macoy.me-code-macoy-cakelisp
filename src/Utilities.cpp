@@ -6,6 +6,49 @@
 
 std::string EmptyString;
 
+#ifdef PROFILE_LINEAR_ALLOCATOR // Use linear allocator to identify if malloc is a performance issue
+#define ADDRESS_ALIGN(valueToAlign, desiredAlignmentPowerOf2)				\
+		(((valueToAlign) + (desiredAlignmentPowerOf2) - 1) & ~((desiredAlignmentPowerOf2) - 1))
+static char* s_memoryPool = nullptr;
+static size_t s_memoryPoolUsed = 0;
+static size_t s_memoryPoolAvailable = 512 * 1024 * 1024;
+
+void* operator new(std::size_t count)
+{
+	if (!s_memoryPool)
+		s_memoryPool = (char*)malloc(s_memoryPoolAvailable);
+	char* firstUnused = s_memoryPool + s_memoryPoolUsed;
+	char* ptr = (char*)ADDRESS_ALIGN((uintptr_t)firstUnused, 16);
+	s_memoryPoolUsed += (ptr - firstUnused) + count;
+	if (s_memoryPoolUsed > s_memoryPoolAvailable)
+	{
+		Log("error: Out of memory\n");
+		return nullptr;
+	}
+	ProfileAlloc(ptr, count);
+	return (void*)ptr;
+}
+
+void operator delete(void* ptr) noexcept
+{
+	ProfileFree(ptr);
+	// free(ptr); // Cannot free in linear allocator
+}
+#else // Regular malloc/free
+void* operator new(std::size_t count)
+{
+	void* ptr = malloc(count);
+	ProfileAlloc(ptr, count);
+	return ptr;
+}
+
+void operator delete(void* ptr) noexcept
+{
+	ProfileFree(ptr);
+	free(ptr);
+}
+#endif
+
 void printIndentToDepth(int depth)
 {
 	for (int i = 0; i < depth; ++i)

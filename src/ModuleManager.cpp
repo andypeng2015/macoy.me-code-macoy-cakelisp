@@ -43,6 +43,7 @@ void listBuiltInGenerators()
 
 void moduleManagerInitialize(ModuleManager& manager)
 {
+	ProfileStart(moduleInit, "moduleManagerInitialize");
 	g_maxProcessesRecommendedSpawned = std::thread::hardware_concurrency();
 	g_shouldLogProcesses = logging.processes;
 
@@ -412,6 +413,7 @@ void moduleManagerInitialize(ModuleManager& manager)
 	// By always searching relative to CWD, any subsequent imports with the module filename will
 	// resolve correctly
 	manager.environment.searchPaths.push_back(".");
+	ProfileStop(moduleInit);
 }
 
 void moduleManagerDestroyKeepDynLibs(ModuleManager& manager)
@@ -663,9 +665,12 @@ bool moduleManagerAddEvaluateFile(ModuleManager& manager, const char* filename, 
 	StringOutput moduleDelimiterTemplate = {};
 	moduleDelimiterTemplate.modifiers = StringOutMod_NewlineAfter;
 	moduleContext.delimiterTemplate = moduleDelimiterTemplate;
+	ProfileStart(evaluateNewModule, "EvaluateGenerate");
+	ProfileSetText(evaluateNewModule, normalizedFilename, strlen(normalizedFilename));
 	int numErrors =
 	    EvaluateGenerateAll_Recursive(manager.environment, moduleContext, *newModule->tokens,
 	                                  /*startTokenIndex=*/0, *newModule->generatedOutput);
+	ProfileStop(evaluateNewModule);
 	// After this point, the module may have references to its tokens in the environmment, so we
 	// cannot destroy it until we're done evaluating everything
 	if (numErrors)
@@ -862,9 +867,16 @@ bool moduleManagerWriteGeneratedOutput(ModuleManager& manager)
 		outputSettings.headerOutputName =
 		    shouldWriteHeader ? module->headerOutputName.c_str() : nullptr;
 
+		ProfileStart(timeWriteOutput, "Write generator output");
+		ProfileSetText(timeWriteOutput, outputSettings.sourceCakelispFilename,
+		               strlen(outputSettings.sourceCakelispFilename));
 		if (!writeGeneratorOutput(*module->generatedOutput, nameSettings, formatSettings,
 		                          outputSettings))
+		{
+			ProfileStop(timeWriteOutput);
 			return false;
+		}
+		ProfileStop(timeWriteOutput);
 	}
 
 	if (logging.phases || logging.performance)
@@ -1394,7 +1406,9 @@ bool moduleManagerBuild(ModuleManager& manager, std::vector<BuildObject*>& build
 	if (logging.includeScanning || logging.performance)
 		Logf(FORMAT_SIZE_T " files tested for modification times\n", headerModifiedCache.size());
 
+	ProfileStart(waitForProcessesStart, "Wait for build processes");
 	waitForAllProcessesClosed(OnCompileProcessOutput);
+	ProfileStop(waitForProcessesStart);
 	currentNumProcessesSpawned = 0;
 
 	bool succeededBuild = true;
@@ -1456,17 +1470,24 @@ bool moduleManagerLink(ModuleManager& manager, std::vector<BuildObject*>& buildO
 			Logf("Need to link %s\n", object->filename.c_str());
 
 		// If all our objects are older than our executable, don't even link!
+		ProfileStart(linkCheckObjectCache, "Check object cache");
+		ProfileSetText(linkCheckObjectCache, object->filename.c_str(), object->filename.size());
 		objectsDirty |= !canUseCachedFile(manager.environment, object->filename.c_str(),
 		                                  outputExecutableName.c_str());
+		ProfileStop(linkCheckObjectCache);
 	}
 
 	for (const std::string& staticLinkObject : *buildOptions.staticLinkObjects)
 	{
+		ProfileStart(linkCheckObjects, "Check object");
 		char foundFilePath[MAX_PATH_LENGTH] = {0};
 		if (searchForFileInPaths(staticLinkObject.c_str(), nullptr, buildOptions.librarySearchDirs,
 		                         foundFilePath, sizeof(foundFilePath)))
 		{
+			ProfileStart(linkCheckObjectVersion, "Check object version");
+			ProfileSetText(linkCheckObjectVersion, staticLinkObject.c_str(), staticLinkObject.size());
 			objectsDirty |= fileIsMoreRecentlyModified(foundFilePath, outputExecutableName.c_str());
+			ProfileStop(linkCheckObjectVersion);
 		}
 		else
 		{
@@ -1479,6 +1500,7 @@ bool moduleManagerLink(ModuleManager& manager, std::vector<BuildObject*>& buildO
 				Logf("\t%s\n", searchPath.c_str());
 			}
 		}
+		ProfileStop(linkCheckObjects);
 	}
 
 	int numObjectsToLink = buildObjects.size() + buildOptions.staticLinkObjects->size();
@@ -1691,6 +1713,7 @@ bool moduleManagerBuildAndLink(ModuleManager& manager, std::vector<std::string>&
 	                        manager.environment.sourceArtifactFileCrcs, manager.environment.loadedHeaderCrcCache))
 		return false;
 
+	ProfileStart(hooksStart, "Pre-build hooks");
 	if (logging.compileTimeHooks)
 		Log("Executing pre-build hooks\n");
 	for (const CompileTimeHook& hook : manager.environment.preBuildHooks)
@@ -1702,16 +1725,21 @@ bool moduleManagerBuildAndLink(ModuleManager& manager, std::vector<std::string>&
 		if (!((ModulePreBuildHook)hook.function)(manager, hook.module))
 		{
 			ErrorAtToken(*hook.blameToken, "hook returned failure. Aborting build");
+			ProfileStop(hooksStart);
 			return false;
 		}
 	}
+	ProfileStop(hooksStart);
 
 	// Pointer because the objects can't move, status codes are pointed to
 	std::vector<BuildObject*> buildObjects;
 	SharedBuildOptions buildOptions = {0};
+	ProfileStart(getObjectsToBuild, "Get build objects");
 	if (!moduleManagerGetObjectsToBuild(manager, buildObjects, buildOptions))
 		return false;
+	ProfileStop(getObjectsToBuild);
 
+	ProfileStart(buildStart, "Build");
 	if (!moduleManagerBuild(manager, buildObjects, buildOptions))
 	{
 		// Remember any succeeded artifact command CRCs so they don't get forgotten just because
@@ -1719,9 +1747,12 @@ bool moduleManagerBuildAndLink(ModuleManager& manager, std::vector<std::string>&
 		buildReadMergeWriteCacheFile(
 		    manager.buildOutputDir.c_str(), manager.cachedCommandCrcs, manager.newCommandCrcs,
 		    manager.environment.sourceArtifactFileCrcs, manager.environment.changedHeaderCrcCache);
+		ProfileStop(buildStart);
 		return false;
 	}
+	ProfileStop(buildStart);
 
+	ProfileStart(linkStart, "Link");
 	if (!moduleManagerLink(manager, buildObjects, buildOptions, builtOutputs))
 	{
 		// Remember any succeeded artifact command CRCs so they don't get forgotten just because
@@ -1729,8 +1760,10 @@ bool moduleManagerBuildAndLink(ModuleManager& manager, std::vector<std::string>&
 		buildReadMergeWriteCacheFile(
 		    manager.buildOutputDir.c_str(), manager.cachedCommandCrcs, manager.newCommandCrcs,
 		    manager.environment.sourceArtifactFileCrcs, manager.environment.changedHeaderCrcCache);
+		ProfileStop(linkStart);
 		return false;
 	}
+	ProfileStop(linkStart);
 
 	buildReadMergeWriteCacheFile(manager.buildOutputDir.c_str(), manager.cachedCommandCrcs,
 	                             manager.newCommandCrcs, manager.environment.sourceArtifactFileCrcs,
