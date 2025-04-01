@@ -694,14 +694,14 @@ bool moduleManagerEvaluateResolveReferences(ModuleManager& manager)
 
 // Directory is named from build configuration labels, e.g. Debug-HotReload
 // Order DOES matter, in case changing configuration order changes which settings get eval'd first
-static bool createBuildOutputDirectory(EvaluatorEnvironment& environment, std::string& outputDirOut)
+bool createBuildOutputDirectory(EvaluatorEnvironment& environment)
 {
 	// As soon as we start writing, we need to decide what directory we will write to. Fix build
 	// configuration labels because it's too late to change them now
 	environment.buildConfigurationLabelsAreFinal = true;
 
 	// Sane default in case something goes wrong
-	outputDirOut = cakelispWorkingDir;
+	environment.moduleManager->buildOutputDir = cakelispWorkingDir;
 
 	char outputDirName[MAX_PATH_LENGTH] = {0};
 	int numLabels = (int)environment.buildConfigurationLabels.size();
@@ -746,14 +746,14 @@ static bool createBuildOutputDirectory(EvaluatorEnvironment& environment, std::s
 	if (logging.fileSystem || logging.phases)
 		Logf("Outputting artifacts to %s\n", outputDirName);
 
-	outputDirOut = outputDirName;
+	environment.moduleManager->buildOutputDir = outputDirName;
 
 	return true;
 }
 
 bool moduleManagerWriteGeneratedOutput(ModuleManager& manager)
 {
-	createBuildOutputDirectory(manager.environment, manager.buildOutputDir);
+	createBuildOutputDirectory(manager.environment);
 
 	NameStyleSettings nameSettings;
 	WriterFormatSettings formatSettings;

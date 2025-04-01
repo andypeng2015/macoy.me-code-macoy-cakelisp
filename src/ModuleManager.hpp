@@ -114,6 +114,10 @@ struct ModuleManager
 	CAKELISP_API ~ModuleManager() = default;
 };
 
+// Commits to the given set of build labels and creates the output directory, setting
+// moduleManager->buildOutputDir. This can be called at any time during compile-time but does commit
+// the labels, so future labels will cause error.
+CAKELISP_API bool createBuildOutputDirectory(EvaluatorEnvironment& environment);
 CAKELISP_API void moduleManagerInitialize(ModuleManager& manager);
 // Do not close opened dynamic libraries. Should by called by sub-instances of cakelisp instead of
 // moduleManagerDestroy(), otherwise they may segfault
