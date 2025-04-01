@@ -27,6 +27,8 @@ const char* cakelispWorkingDir = "cakelisp_cache";
 const char* g_environmentPreLinkHookSignature =
     "('manager (ref ModuleManager) 'link-command (ref ProcessCommand) 'link-time-inputs (addr "
     "ProcessCommandInput) 'num-link-time-inputs int &return bool)";
+const char* g_environmentPostBuildHookSignature =
+    "('manager (ref ModuleManager) 'final-output-name (addr (const char)) 'was-output-changed bool &return bool)";
 const char* g_environmentPostReferencesResolvedHookSignature =
     "('environment (ref EvaluatorEnvironment) &return bool)";
 

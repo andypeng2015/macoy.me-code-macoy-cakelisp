@@ -993,6 +993,7 @@ struct SharedBuildOptions
 	// option sets different location for the final executable)
 	std::string* buildOutputDir;
 	std::vector<CompileTimeHook>* preLinkHooks;
+	std::vector<CompileTimeHook>* postBuildHooks;
 
 	// Compile options
 	std::vector<std::string>* compilerAdditionalOptions;
@@ -1235,6 +1236,7 @@ static bool moduleManagerGetObjectsToBuild(ModuleManager& manager,
 	sharedBuildOptions.executableOutput = &manager.environment.executableOutput;
 	sharedBuildOptions.buildOutputDir = &manager.buildOutputDir;
 	sharedBuildOptions.preLinkHooks = &manager.environment.preLinkHooks;
+	sharedBuildOptions.postBuildHooks = &manager.environment.postBuildHooks;
 	sharedBuildOptions.compilerAdditionalOptions = &manager.environment.compilerAdditionalOptions;
 	sharedBuildOptions.staticLinkObjects = &manager.environment.additionalStaticLinkObjects;
 
@@ -1643,6 +1645,17 @@ bool moduleManagerLink(ModuleManager& manager, std::vector<BuildObject*>& buildO
 
 				Logf("No changes needed for %s\n", finalOutputName.c_str());
 				builtOutputs.push_back(finalOutputName);
+				for (const CompileTimeHook& postBuildHook : *buildOptions.postBuildHooks)
+				{
+					if (!((PostBuildHook)postBuildHook.function)(manager, finalOutputName.c_str(),
+					                                             /*outputChanged=*/false))
+					{
+						ErrorAtToken(*postBuildHook.blameToken,
+						             "hook returned failure. Aborting build\n");
+						buildObjectsFree(buildObjects);
+						return false;
+					}
+				}
 			}
 
 			free(linkArgumentList);
@@ -1701,6 +1714,17 @@ bool moduleManagerLink(ModuleManager& manager, std::vector<BuildObject*>& buildO
 
 		Logf("Successfully built and linked %s\n", finalOutputName.c_str());
 		builtOutputs.push_back(finalOutputName);
+	}
+
+	for (const CompileTimeHook& postBuildHook : *buildOptions.postBuildHooks)
+	{
+		if (!((PostBuildHook)postBuildHook.function)(manager, finalOutputName.c_str(),
+		                                             /*outputChanged=*/true))
+		{
+			ErrorAtToken(*postBuildHook.blameToken, "hook returned failure. Aborting build\n");
+			buildObjectsFree(buildObjects);
+			return false;
+		}
 	}
 
 	buildObjectsFree(buildObjects);

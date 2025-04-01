@@ -373,41 +373,58 @@ bool AddCompileTimeHookGenerator(EvaluatorEnvironment& environment, const Evalua
 			userPriority = -userPriority;
 	}
 
+	typedef struct AvailableHook
+	{
+		const char* name;
+		const char* description;
+		std::vector<CompileTimeHook>* hookList;
+		const char* expectedSignature;
+		bool isModuleHook;
+	} AvailableHook;
+	AvailableHook availableHooks[] = {
+	    {"post-references-resolved",
+	     "Each time all references are resolved, these hooks run. Note that these hooks can "
+	     "generate more code, which could cause more references to resolve, so you may need to "
+	     "maintain some way to avoid getting in an infinite loop, e.g. by clearing the jobs your "
+	     "references-resolved hook needs to do each time it is called.",
+	     &environment.postReferencesResolvedHooks, g_environmentPostReferencesResolvedHookSignature,
+	     false},
+	    {"pre-build",
+	     "Runs before any modules are built. The originating module is passed in so that any "
+	     "necessary manipulations to it (e.g. adding per-module compile options) can be made.",
+	     &environment.preBuildHooks, g_modulePreBuildHookSignature, true},
+	    {"pre-link",
+	     "Runs before the entire executable is linked. The link command may be modified by your "
+	     "hook.",
+	     &environment.preLinkHooks, g_environmentPreLinkHookSignature, false},
+	    {"post-build",
+	     "Runs after the entire executable is linked. This hook is run regardless of whether the "
+	     "executable was actually changed.",
+	     &environment.postBuildHooks, g_environmentPostBuildHookSignature, false}};
+
 	void* hookFunction =
 	    findCompileTimeFunction(environment, tokens[functionNameIndex].contents.c_str());
 	if (hookFunction)
 	{
 		const Token& hookName = tokens[hookNameIndex];
-		if (isModuleHook && hookName.contents.compare("pre-build") == 0)
+		for (long unsigned int hookIndex = 0; hookIndex < ArraySize(availableHooks); ++hookIndex)
 		{
-			if (!context.module)
+			AvailableHook* availableHook = &availableHooks[hookIndex];
+			if (hookName.contents.compare(availableHook->name) == 0)
 			{
-				ErrorAtToken(
-				    tokens[startTokenIndex],
-				    "context doesn't provide module to override hook. Internal code error?");
-				return false;
+				if (availableHook->isModuleHook && isModuleHook && !context.module)
+				{
+					ErrorAtToken(
+					    tokens[startTokenIndex],
+					    "context doesn't provide module to override hook. Internal code error?");
+					return false;
+				}
+
+				return AddCompileTimeHook(environment, availableHook->hookList,
+				                          availableHook->expectedSignature,
+				                          tokens[functionNameIndex].contents.c_str(), hookFunction,
+				                          userPriority, &tokens[functionNameIndex], context.module);
 			}
-
-			return AddCompileTimeHook(environment, &environment.preBuildHooks,
-			                          g_modulePreBuildHookSignature,
-			                          tokens[functionNameIndex].contents.c_str(), hookFunction,
-			                          userPriority, &tokens[functionNameIndex], context.module);
-		}
-
-		if (!isModuleHook && hookName.contents.compare("pre-link") == 0)
-		{
-			return AddCompileTimeHook(environment, &environment.preLinkHooks,
-			                          g_environmentPreLinkHookSignature,
-			                          tokens[functionNameIndex].contents.c_str(), hookFunction,
-			                          userPriority, &tokens[functionNameIndex], context.module);
-		}
-
-		if (!isModuleHook && hookName.contents.compare("post-references-resolved") == 0)
-		{
-			return AddCompileTimeHook(environment, &environment.postReferencesResolvedHooks,
-			                          g_environmentPostReferencesResolvedHookSignature,
-			                          tokens[functionNameIndex].contents.c_str(), hookFunction,
-			                          userPriority, &tokens[functionNameIndex], context.module);
 		}
 	}
 	else
@@ -437,7 +454,13 @@ bool AddCompileTimeHookGenerator(EvaluatorEnvironment& environment, const Evalua
 
 	ErrorAtToken(tokens[hookNameIndex],
 	             "failed to set hook. Hook name not recognized or context mismatched. Available "
-	             "hooks:\n\tpre-build (module only)\n\tpre-link\n\tpost-references-resolved\n");
+	             "hooks:");
+	for (long unsigned int hookIndex = 0; hookIndex < ArraySize(availableHooks); ++hookIndex)
+	{
+		AvailableHook* availableHook = &availableHooks[hookIndex];
+		Logf("\n\t%s\n%s\n%s\n", availableHook->name, availableHook->expectedSignature,
+		     availableHook->description);
+	}
 	return false;
 }
 

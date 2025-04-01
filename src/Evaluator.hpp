@@ -255,6 +255,11 @@ typedef bool (*PreLinkHook)(ModuleManager& manager, ProcessCommand& linkCommand,
 extern const char* g_environmentPostReferencesResolvedHookSignature;
 typedef bool (*PostReferencesResolvedHook)(EvaluatorEnvironment& environment);
 
+extern const char* g_environmentPostBuildHookSignature;
+typedef bool (*PostBuildHook)(ModuleManager& manager, const char* finalOutputName,
+							  // False if we believe the executable is up-to-date (didn't need re-link)
+                              bool wasOutputChanged);
+
 typedef struct Module Module;
 
 struct CompileTimeHook
@@ -453,11 +458,14 @@ struct EvaluatorEnvironment
 	// references resolved, so we need to repeat the whole process until no more changes are made
 	std::vector<CompileTimeHook> postReferencesResolvedHooks;
 
+	// Gives the user the chance to run code before C code gets compiled
+	std::vector<CompileTimeHook> preBuildHooks;
+
 	// Gives the user the chance to change the link command
 	std::vector<CompileTimeHook> preLinkHooks;
 
-	// Gives the user the chance to run code before C code gets compiled
-	std::vector<CompileTimeHook> preBuildHooks;
+	// Runs after the project is fully built and linked
+	std::vector<CompileTimeHook> postBuildHooks;
 
 	// Will NOT clean up macroExpansions! Use environmentDestroyInvalidateTokens()
 	CAKELISP_API ~EvaluatorEnvironment();
