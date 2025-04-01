@@ -438,7 +438,7 @@
   (while (< current-index end-invocation-index)
     (var current-token (ref (const Token)) (at current-index tokens))
     (addStringOutput (path output . header) (field current-token contents)
-                     StringOutMod_ConvertTypeName
+                     StringOutMod_ConvertVariableName
                      (addr current-token))
     (addStringOutput (field output header) "=" StringOutMod_SpaceAfter (addr current-token))
     ;; I hope the user is anticipating this and uses the correct size storage variables...
